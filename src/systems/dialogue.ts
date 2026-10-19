@@ -2,9 +2,37 @@ import Phaser from 'phaser';
 import { W, H } from '../config';
 import { input } from '../ui/controls';
 import { playerName } from './flags';
+import { sfx } from './audio';
 
 // 台詞裡的 {name} 換成玩家填的名字
 const fill = (s: string) => s.replace(/\{name\}/g, playerName());
+
+// 中文斷行。Phaser 內建只在空白處換行，中文整句沒空白就會爆出框外，所以自己斷：
+// 逐字斷、英數單字（Wii、commit、0.5mm）不拆開、標點不放行首（避頭）、開括號不留行尾（避尾）。
+const NO_START = '，。、！？；：」』）〕】…—～,.!?;:)]}%';
+const NO_END = '「『（〔【([{';
+const HANG = 14; // 避頭標點允許超出的寬度，wrap 寬度要先扣掉
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+function wrapText(text: string, maxW: number, font: string) {
+  measureCtx ??= document.createElement('canvas').getContext('2d')!;
+  measureCtx.font = font;
+  const width = (s: string) => measureCtx!.measureText(s).width;
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    const tokens = para.match(/[A-Za-z0-9_\-/.@#'’]+|\s+|./gu) ?? [];
+    let line = '';
+    for (const tk of tokens) {
+      if (!line || width(line + tk) <= maxW || /^\s+$/.test(tk) || NO_START.includes(tk[0])) { line += tk; continue; }
+      let carry = '';
+      while (line.length > 1 && NO_END.includes(line[line.length - 1])) { carry = line.slice(-1) + carry; line = line.slice(0, -1); }
+      out.push(line.trimEnd());
+      line = carry + tk;
+    }
+    out.push(line.trimEnd());
+  }
+  return out.join('\n');
+}
 
 export interface Line { who?: string; text: string; }
 export interface Choice { label: string; }
@@ -28,7 +56,7 @@ export class Dialogue {
     this.s = scene;
     this.g = scene.add.graphics().setDepth(50).setScrollFactor(0);
     this.name = scene.add.text(0, 0, '', { fontFamily: '"DotGothic16"', fontSize: '12px', color: '#ffd36b' }).setDepth(51).setScrollFactor(0);
-    this.body = scene.add.text(0, 0, '', { fontFamily: '"Noto Sans TC"', fontSize: '12px', color: '#e8eaf0', wordWrap: { width: W - 48 }, lineSpacing: 4 }).setDepth(51).setScrollFactor(0);
+    this.body = scene.add.text(0, 0, '', { fontFamily: '"Noto Sans TC"', fontSize: '12px', color: '#e8eaf0', lineSpacing: 4 }).setDepth(51).setScrollFactor(0);
     this.tip = scene.add.text(0, 0, '▸ 空白／A 繼續', { fontFamily: '"Noto Sans TC"', fontSize: '9px', color: '#8a90a3' }).setDepth(51).setScrollFactor(0);
     this.hideAll();
   }
@@ -62,17 +90,25 @@ export class Dialogue {
     });
   }
 
+  // 依框內可用寬度預先斷好行；打字機逐字顯示時才不會中途跳行
+  private wrap(s: string) {
+    return wrapText(fill(s), W - 32 - 24 - HANG, (this.body.style as any)._font);
+  }
+
   private show(line: Line) {
-    const p = this.panel();
-    this.fullText = fill(line.text);
+    this.fullText = this.wrap(line.text);
+    const top = line.who ? 26 : 14;
+    const bodyH = this.body.setText(this.fullText).height;  // 先量全文高度，框跟著長高
+    const p = this.panel(Math.max(72, top + bodyH + 18));
     this.name.setText(fill(line.who || '')).setPosition(p.x + 12, p.y + 8).setVisible(!!line.who);
-    this.body.setText('').setPosition(p.x + 12, p.y + (line.who ? 26 : 14)).setVisible(true);
+    this.body.setText('').setPosition(p.x + 12, p.y + top).setVisible(true);
     this.tip.setPosition(p.x + p.w - 96, p.y + p.h - 16).setVisible(false);
     let n = 0; this.typing = true;
     this.tw?.remove();
     this.tw = this.s.time.addEvent({
       delay: 18, loop: true, callback: () => {
         n++; this.body.setText(this.fullText.slice(0, n));
+        if (n % 2 === 0 && !/[\s，。、！？…—〔〕（）「」]/.test(this.fullText[n - 1])) sfx('blip');
         if (n >= this.fullText.length) { this.tw?.remove(); this.typing = false; this.tip.setVisible(true); }
       },
     });
@@ -93,10 +129,10 @@ export class Dialogue {
       this.active = true; this.choosing = true;
       this.tw?.remove(); this.typing = false;
       this.clearChoices();
-      this.body.setText(fill(prompt));
+      this.body.setText(this.wrap(prompt));
       const optTop = 26 + this.body.height + 6;
       const p = this.panel(optTop + options.length * 15 + 4);
-      this.name.setText(fill(who)).setPosition(p.x + 12, p.y + 8).setVisible(true);
+      this.name.setText(fill(who)).setPosition(p.x + 12, p.y + 8).setVisible(!!who);
       this.body.setPosition(p.x + 12, p.y + 26).setVisible(true);
       this.tip.setVisible(false);
 
@@ -104,7 +140,7 @@ export class Dialogue {
       const n = options.length;
       const paint = () => this.choiceTexts.forEach((t, i) =>
         t.setText((i === sel ? '▸ ' : '   ') + (i + 1) + '. ' + fill(options[i].label)).setColor(i === sel ? '#ffd36b' : '#cfd3e0'));
-      const move = (d: number) => { sel = (sel + d + n) % n; paint(); };
+      const move = (d: number) => { sel = (sel + d + n) % n; sfx('select'); paint(); };
 
       const kb = this.s.input.keyboard!;
       const onKey = (e: KeyboardEvent) => {
@@ -123,6 +159,7 @@ export class Dialogue {
         kb.off('keydown', onKey); this.s.events.off('update', onUpdate);
         this.choosing = false; this.advanceCb = undefined;
         this.hideAll(); this.active = false;
+        sfx('confirm');
         res(i);
       };
       this.advanceCb = () => pick(sel);

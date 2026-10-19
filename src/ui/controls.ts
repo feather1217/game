@@ -1,3 +1,5 @@
+import { isMuted, toggleMute, onMuteChange, sfx } from '../systems/audio';
+
 // 共用輸入狀態：鍵盤與虛擬鍵共同寫入；場景每幀讀取
 export const input = {
   up: false, down: false, left: false, right: false,
@@ -6,10 +8,25 @@ export const input = {
 
 type HoldProp = 'up' | 'down' | 'left' | 'right' | 'act';
 
+// 觸控為主的裝置才需要虛擬鍵（筆電觸控螢幕＋滑鼠的情況以滑鼠為主，不顯示）
+export const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+let pad: HTMLElement, actBtn: HTMLElement;
+let padShown = false;
+
+// 虛擬方向鍵／A 鍵：只在觸控裝置、可走動、沒在對話時顯示（room.ts 的 movePlayer 每幀呼叫）。
+// 對話中直接點畫面就能繼續，不需要按鈕擋住畫面。
+export function setPadVisible(on: boolean) {
+  on = on && isTouch;
+  if (on === padShown) return;
+  padShown = on;
+  pad.hidden = !on; actBtn.hidden = !on;
+  if (!on) { input.up = input.down = input.left = input.right = input.act = false; }
+}
+
 export function mountControls() {
-  const pad = document.getElementById('pad') as HTMLElement;
-  const actBtn = document.getElementById('actBtn') as HTMLElement;
-  if ('ontouchstart' in window) { pad.hidden = false; actBtn.hidden = false; }
+  pad = document.getElementById('pad') as HTMLElement;
+  actBtn = document.getElementById('actBtn') as HTMLElement;
 
   const bindHold = (el: HTMLElement, prop: HoldProp) => {
     const on = (e: Event) => { e.preventDefault(); (input as any)[prop] = true; if (prop === 'act') input.actOnce = true; };
@@ -25,6 +42,26 @@ export function mountControls() {
   bindHold(actBtn, 'act');
   setupKeypad();
   setupTextbox();
+  setupTools();
+}
+
+// 標題列右側：音樂開關、全螢幕（不支援全螢幕的瀏覽器，例如 iPhone Safari，就不顯示）
+function setupTools() {
+  const mute = document.getElementById('muteBtn') as HTMLButtonElement;
+  const paint = (m: boolean) => { mute.textContent = m ? '♪ 關' : '♪ 開'; mute.setAttribute('aria-pressed', String(m)); };
+  paint(isMuted());
+  onMuteChange(paint);
+  mute.onclick = () => { toggleMute(); mute.blur(); };
+
+  const fs = document.getElementById('fsBtn') as HTMLButtonElement;
+  if (!document.fullscreenEnabled) return;
+  fs.hidden = false;
+  fs.onclick = () => {
+    fs.blur();
+    if (document.fullscreenElement) document.exitFullscreen();
+    // 整頁全螢幕（不是只有 #stage），SQL 終端機這類蓋在 body 上的介面才看得到
+    else document.documentElement.requestFullscreen().catch(() => { /* 使用者拒絕就算了 */ });
+  };
 }
 
 // 文字輸入框裡打字時，別讓按鍵傳到 Phaser（不然 WASD／空白鍵會被吃掉、角色會動）
@@ -51,7 +88,7 @@ function setupKeypad() {
     if (n === '') { kpGrid.appendChild(document.createElement('span')); return; }
     const b = document.createElement('button');
     b.textContent = n;
-    b.onclick = () => { if (kpVal.length < 4) { kpVal += n; render(); } };
+    b.onclick = () => { if (kpVal.length < 4) { kpVal += n; sfx('select'); render(); } };
     kpGrid.appendChild(b);
   });
 

@@ -25,7 +25,7 @@
 
 技術棧：**Phaser 3 + TypeScript + Vite**。已可 `npm run dev` / `npm run build`。
 
-已實作（第 12 節 1–3 已完成）：序幕（入境大廳對話 + F12 報到口令）→ 結算公文轉場 →
+已實作（第 12 節 1–3 已完成）：序幕（可走動的入境大廳：抽號機、小記、解碼器、Local Storage 寄存口令）→ 結算公文轉場 →
 第一科（家：Wii 四位數密碼、書架 SQL 終端機、收假記憶 + 選擇 1）→ 施工中畫面 `Wip`。
 含手機虛擬方向鍵、密碼鍵盤、文字輸入框、旗標與存檔（網址加 `?reset` 清檔）。
 美術目前是 `Boot.ts` 用程式畫的**佔位色塊**，之後換成擁有者的手繪圖。
@@ -46,8 +46,13 @@ src/
     room.ts           makeRoom / addPlayer / movePlayer / actionPressed / nearest
     flags.ts          旗標、已完成節點、存檔點（localStorage）
     verify.ts         答案雜湊比對 check(id, input)
+    display.ts        高解析度顯示：畫布 = 480×270 × ZOOM，setupCamera() 縮放回世界座標
+    audio.ts          Web Audio 合成配樂＋音效：playMusic(id)、sfx(name)、靜音開關
+    vault.ts          序幕寄存物：寫入 Local Storage、解碼器的解碼邏輯（對應 scripts/vault.mjs）
   data/story.ts       所有台詞集中這裡，改劇情看這支
   data/answers.ts     答案雜湊
+  data/music.ts       配樂譜面（十六分音符字串），或改填 file 播 public/audio/ 音檔
+  data/sprites.ts     角色 sprite sheet 規格（4 方向 × 4 格，預設 16×24）
   scenes/
     Boot.ts           產生佔位貼圖，依存檔點決定起始場景
     Entry.ts          序幕・入境大廳（報到口令、console 彩蛋）
@@ -67,8 +72,16 @@ scripts/hash.mjs      產生答案雜湊
 - **台詞一律寫在 `src/data/story.ts`**，不要散在場景程式裡。
 - 新場景放 `src/scenes/`，在 `main.ts` 的 `scene` 陣列註冊。
 - 保持 TypeScript 可通過 `npm run build`（內含 `tsc --noEmit`）。
-- 美術替換：`Boot.ts` 現用 `generateTexture` 畫佔位圖；之後改成
-  `this.load.image('key','assets/xxx.png')`，其餘程式不動。
+- 美術替換：在 `data/art.ts` 的 `ART` 填「key → 圖檔路徑」（圖放 `public/assets/`），Boot 會載入並跳過該佔位圖。
+  底圖 key 為 `bg-<場景>`（480×270，四周 16px 當牆），`makeRoom(scene, cold, 'bg-xxx')` 有圖就鋪底圖。
+  新增物件時，佔位圖用 `mk()` 畫並在 art.ts 註解列出 key。
+- 道具：`data/items.ts` 定義，場景用 `Inventory`（`gain` / `use` / `inspect`），右上角道具欄可點開查看。
+- 跳圖／看道具用 `ui/viewer.ts` 的 `showViewer()`。
+- 角色：照 `data/sprites.ts` 排版畫 sprite sheet，填 `url` 即可；沒填就用同排版的佔位小人。
+  走路動畫由 `room.ts` 的 `movePlayer()` 自動切換。
+- **每個場景 `create()` 開頭都要呼叫 `setupCamera(this)`**（否則畫面只會出現在左上角 1/ZOOM），
+  並用 `playMusic('<theme>')` 指定配樂。座標一律用 480×270 世界座標。
+- 音效用 `sfx('correct' | 'wrong' | 'stamp' | …)`；答對／答錯／蓋章都要有聲音回饋。
 
 ---
 
@@ -101,11 +114,19 @@ scripts/hash.mjs      產生答案雜湊
 
 ## 6. 各節點謎題規格（答案皆為佔位，待替換）
 
-- **序幕・報到**：F12 → HTML 註解裡 Base64，解出「去開 Wii」。（僅桌機）
-- **第一科**
-  - Wii（已實作）：輸入她在遊戲裡留下的四位數熟練度，佔位 `WII_ANSWER='0801'`。
-  - 書架：members/commits 兩表，`LEFT JOIN` 找整年沒 commit 的人 → 她的暱稱【暱稱】。
-  - 收假記憶：閃回 + 選擇 1（見第 9 節）。
+- **序幕・報到**（僅桌機）：入境大廳可自由走動，正中間是小記（櫃台），左上抽號機、右上公用解碼器。
+  抽號碼牌 → 交給小記（填名字、說明口令寄存、核章）→ 解碼器核章後才啟用 →
+  F12 → Application → Local Storage 找「退伍輔導局・寄存物」，貼進解碼器得到明文 →
+  回小記出示口令。佔位口令「本人自願接受評估」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
+  序幕刻意不指向 Wii，Wii 留在第一科。
+- **第一科**（已實作，一環扣一環，道具串接，不給導覽與提示）
+  - 沙發縫 → 遙控器（沒遙控器 Wii 不能用）。
+  - Wii：跳出她畫的遊戲畫面（`data/art.ts` 的 `CLUES.wii`），找四位數熟練度，佔位 `0801` → 退出磁片。
+  - 書桌電腦（要磁片）：SQL 終端機，不給 schema，`LEFT JOIN` 找整年沒 commit 的人 → 【暱稱】→ 印出稽核報告。
+  - 櫃子抽屜：字母鎖，答案是稽核報告頁尾的二進位（佔位 `HOME`）→ 錄影帶。
+  - 錄影帶 → 收假記憶 + 選擇 1（見第 9 節）。書架、冰箱是探索用擺設。
+- **答錯一律跳懲罰轉盤**（`ui/punishWheel.ts` 的 `punish()`），項目在 `data/punishments.ts`。
+  新謎題答錯時：`sfx('wrong')` → 一句短台詞 → `await punish()`。不要另外寫漸進提示。
 - **第二科（手機）**：
   - 現場觀察：到【慢跑地點】看現場資訊（招牌某字等），答【現場答案】。不靠 F12。
   - 通話暗號：打給她，暗號如 `GET /me`。
@@ -178,7 +199,7 @@ scripts/hash.mjs      產生答案雜湊
 
 ## 12. 建議的實作順序（可當任務清單）
 
-1. 把序幕的 F12 報到謎題實作進 `Entry`（HTML 註解 + Base64 + console 彩蛋）。
+1. 序幕大廳：號碼牌 → 核章 → 解碼器 → Local Storage 寄存物 → 報到口令（＋console 彩蛋）。
 2. 第一科補上書架 SQL 謎題（可內嵌一個真的能下 query 的小介面）。
 3. 選擇 1 用 `dialogue.choose()` 接上旗標系統（新增 `systems/flags.ts` + localStorage 存檔）。
 4. 第二科：手機版路由/切版 + 現場觀察、通話、公司信封三節點。
@@ -189,3 +210,86 @@ scripts/hash.mjs      產生答案雜湊
 9. 部署：Cloudflare Pages / Vercel，build `npm run build`、輸出 `dist`。
 
 先做 1–3，讓第一科完整可玩並建立旗標/存檔基礎，再往後。每步保持 build 綠燈。
+
+---
+
+## 13. 美術與音檔命名（擁有者替換素材看這節）
+
+所有素材放在 `public/` 底下，程式裡寫的路徑**不含** `public/`。
+檔名一律小寫英文、用 `-` 連接、副檔名 `.png`（照片可用 `.jpg`）。
+放好檔案後，還要到對應的設定檔填路徑（下表「在哪裡開啟」），沒填的會繼續用佔位圖。
+
+### 13.1 角色 `public/assets/sprites/`
+
+每個方向三張：`-1` 站立、`-2` 左腳踏出、`-3` 右腳踏出。播放順序：左腳 → 站立 → 右腳 → 站立。
+
+| 角色 | 檔名 | 說明 |
+| --- | --- | --- |
+| 主角・正面 | `player-down-1.png` `player-down-2.png` `player-down-3.png` | 面向畫面 |
+| 主角・背面 | `player-up-1.png` `player-up-2.png` `player-up-3.png` | 背對畫面 |
+| 主角・面向左 | `player-left-1.png` `player-left-2.png` `player-left-3.png` | |
+| 主角・面向右 | `player-right-1.png` `player-right-2.png` `player-right-3.png` | 可省略，自動翻轉「面向左」 |
+| 小記・正面 | `clerk-down-1.png` | 她只站在櫃台後，一張就夠 |
+
+- 畫布大小自訂（建議 2:3，例 300×450），**所有角色圖同一尺寸**、背景透明、腳踩畫布最底、頭頂留空、左右置中。
+- 線條要粗（300×450 畫布外框線 6～8px 以上）、形狀簡單，縮小後細節會消失。
+- 在哪裡開啟：`src/data/sprites.ts`
+  - 主角 `PLAYER_SHEET.dirUrls`：畫好一個方向就加一行，例 `down: walk('down')`（自動對應 `-1/-2/-3` 三張）。
+  - 遊戲裡的身高 `height: 24`（遊戲像素，一格地磚＝16），覺得太小就調大，不用重畫。
+  - 小記 `CLERK_SHEET`：加 `dirUrls: { down: 'assets/sprites/clerk-down-1.png' }` 與 `height: 24`。
+- 只畫一張的方向也可以（例 `up: 'assets/sprites/player-up.png'`），走路時改成上下彈跳；還沒畫的方向會先借用已有的圖。
+
+### 13.2 底圖 `public/assets/bg/`
+
+| 場景 | 檔名 | 設定 key |
+| --- | --- | --- |
+| 序幕・入境大廳 | `entry.png` | `bg-entry` |
+| 第一科・家 | `home.png` | `bg-home` |
+
+- 尺寸 **480×270**，四周各留 16px 當牆（角色走不進去）。只畫地板和牆，家具另外畫（13.3）。
+- 在哪裡開啟：`src/data/art.ts` 的 `ART`，例 `'bg-home': 'assets/bg/home.png'`。
+
+### 13.3 家具與物件 `public/assets/obj/`
+
+檔名＝設定 key，例 `sofa.png` → `sofa: 'assets/obj/sofa.png'`。括號內是佔位圖尺寸（遊戲像素），可當比例參考。
+
+| 場景 | 檔名 |
+| --- | --- |
+| 大廳 | `counter.png` 櫃台（40×18）、`ticketmachine.png` 抽號機（14×24）、`decoder.png` 解碼器（26×20）、`bench.png` 等候椅（40×10）、`door.png` 出口門（36×16）、`vending.png` 販賣機（22×32）、`board.png` 公告欄（30×18）、`suggestbox.png` 意見箱（16×22）、`plant.png` 盆栽（14×22）、`photobooth.png` 大頭貼機（26×34）、`trash.png` 垃圾桶（10×12）|
+| 家 | `tv.png` 電視（36×26）、`wii.png` Wii（16×12）、`sofa.png` 沙發（52×20）、`shelf.png` 書架（16×26）、`desk.png` 書桌電腦（38×24）、`cabinet.png` 櫃子（20×26）、`fridge.png` 冰箱（20×32）|
+
+- 在哪裡開啟：`src/data/art.ts` 的 `ART`。碰撞框會跟著圖的大小走。
+- ⚠ 目前底圖與物件是**原尺寸顯示**（1 圖片像素＝1 遊戲像素），請照上面尺寸畫。
+  要改用大張手繪（像角色那樣自動縮小）時，請 Claude 幫 `ART` 加上縮放設定。
+
+### 13.4 道具圖示 `public/assets/items/`
+
+| 道具 | 檔名 | 設定 key |
+| --- | --- | --- |
+| Wii 遙控器 | `remote.png` | `item-remote` |
+| 磁片 | `disk.png` | `item-disk` |
+| 稽核報告 | `report.png` | `item-report` |
+| 錄影帶 | `tape.png` | `item-tape` |
+
+- 尺寸 12×12。在哪裡開啟：`src/data/art.ts` 的 `ART`，例 `'item-disk': 'assets/items/disk.png'`。
+
+### 13.5 謎題大圖 `public/assets/clues/`（跳出視窗顯示，尺寸不限）
+
+| 用途 | 檔名 | 設定 |
+| --- | --- | --- |
+| Wii 遊戲畫面（藏四位數熟練度） | `wii.png` | `CLUES.wii` |
+| 大廳大頭貼機吐出的照片（他當兵最醜的證件照） | `idphoto.jpg` | `CLUES.idphoto` |
+
+- 在哪裡開啟：`src/data/art.ts` 的 `CLUES`，例 `wii: 'assets/clues/wii.png'`。
+- ⚠ `public/` 裡的檔案他用網址就打得開，謎題圖本身就是線索沒關係，但**不要放答案明文**。
+
+### 13.6 配樂 `public/audio/`
+
+| 用途 | 檔名 | 設定 |
+| --- | --- | --- |
+| 序幕・大廳／施工中 | `bureau.mp3` | `THEMES.bureau.file` |
+| 第一科・家 | `home.mp3` | `THEMES.home.file` |
+| 結算公文轉場 | `document.mp3` | `THEMES.document.file` |
+
+- 會自動循環播放。在哪裡開啟：`src/data/music.ts`，在該曲加 `file: 'audio/home.mp3'`；沒填就用程式合成的 8-bit 配樂。
+- ⚠ Spoiler 規則同樣適用：不要用滴答、鐘聲這類音效。

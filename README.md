@@ -16,8 +16,12 @@ npm run preview  # 預覽 build 結果
 ```
 
 鍵盤方向鍵／WASD 移動、空白鍵互動；手機有畫面上的方向鍵與 A 鈕。
-原型答案：報到口令「去開Wii」、Wii `0801`、書架「【暱稱】」。答案只以雜湊存在
-`src/data/answers.ts`，換答案用 `npm run hash -- <id> <答案>`。網址加 `?reset` 清除存檔。
+原型答案：報到口令「本人自願接受評估」（F12 → Application → Local Storage 的寄存物，
+貼到大廳解碼器解開）、Wii `0801`、書桌電腦 SQL「【暱稱】」、抽屜 `HOME`。答案只以雜湊存在 `src/data/answers.ts`，
+換答案用 `npm run hash -- <id> <答案>`；換報到口令還要 `npm run vault -- <口令>` 更新寄存物密文。
+網址加 `?reset` 清除存檔。
+
+換美術、角色、配樂：檔名與放置位置見 `CLAUDE.md` 第 13 節「美術與音檔命名」。
 
 ## 在家和公司都能做（git 流程）
 

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { W } from '../config';
-import { input } from '../ui/controls';
+import { input, setPadVisible } from '../ui/controls';
+import { setupCamera } from '../systems/display';
+import { playMusic, sfx } from '../systems/audio';
 
 export interface TransitionData {
   to: string;
@@ -19,6 +21,9 @@ export class Transition extends Phaser.Scene {
 
   create() {
     const d = this.d, cx = W / 2;
+    setupCamera(this);
+    setPadVisible(false);
+    playMusic('document');
     this.cameras.main.setBackgroundColor('#0b0c11');
 
     const panel = this.add.graphics();
@@ -36,7 +41,7 @@ export class Transition extends Phaser.Scene {
       .setOrigin(0.5).setRotation(-0.18).setAlpha(0).setScale(2.4);
     this.tweens.add({
       targets: stamp, alpha: 1, scale: 1, duration: 220, ease: 'Back.out', delay: 420,
-      onComplete: () => this.cameras.main.shake(90, 0.004),
+      onComplete: () => { sfx('stamp'); this.cameras.main.shake(90, 0.004); },
     });
     this.add.text(cx, 214, '（空白／A 繼續）', { fontFamily: '"Noto Sans TC"', fontSize: '9px', color: '#8a90a3' }).setOrigin(0.5);
 

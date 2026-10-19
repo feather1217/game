@@ -8,6 +8,8 @@ import { Transition } from './scenes/Transition';
 import { Home } from './scenes/Home';
 import { Wip } from './scenes/Wip';
 import { resetSave } from './systems/flags';
+import { mountAudio } from './systems/audio';
+import { CANVAS_W, CANVAS_H, patchTextResolution } from './systems/display';
 
 // 網址加 ?reset → 清除存檔從頭玩，並把參數從網址拿掉（避免重新整理又被清一次）
 const params = new URLSearchParams(location.search);
@@ -18,17 +20,21 @@ if (params.has('reset')) {
 }
 
 mountControls();
+mountAudio();
+patchTextResolution();
 
 function boot() {
   new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
-    width: W,
-    height: H,
+    // 畫布是 480×270 的 ZOOM 倍；各場景用 setupCamera() 縮放回世界座標（見 systems/display.ts）
+    width: CANVAS_W,
+    height: CANVAS_H,
     pixelArt: true,
+    roundPixels: true,
     backgroundColor: '#0b0c11',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
+    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, width: W, height: H, debug: false } },
     scene: [Boot, Entry, Transition, Home, Wip],
   });
 }

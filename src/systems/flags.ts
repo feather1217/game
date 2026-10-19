@@ -7,6 +7,7 @@ interface SaveData {
   checkpoint?: string;            // 重新整理後從哪個場景開始
   done: string[];                 // 已完成節點，例：'ch1.wii'
   flags: Record<string, FlagValue>;
+  items: string[];                // 道具欄（依取得順序）
 }
 
 const KEY = 'retire-bureau:save:v1';
@@ -17,10 +18,13 @@ function load(): SaveData {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      return { done: Array.isArray(d.done) ? d.done : [], flags: d.flags || {}, checkpoint: d.checkpoint };
+      return {
+        done: Array.isArray(d.done) ? d.done : [], flags: d.flags || {}, checkpoint: d.checkpoint,
+        items: Array.isArray(d.items) ? d.items : [],
+      };
     }
   } catch { /* 無痕模式或被封鎖時當作沒存檔 */ }
-  return { done: [], flags: {} };
+  return { done: [], flags: {}, items: [] };
 }
 
 function persist() {
@@ -39,7 +43,19 @@ export function markDone(id: string) { if (!isDone(id)) { data.done.push(id); pe
 export function getCheckpoint() { return data.checkpoint; }
 export function setCheckpoint(scene: string) { data.checkpoint = scene; persist(); }
 
+export function hasItem(id: string) { return data.items.includes(id); }
+export function listItems(): readonly string[] { return data.items; }
+export function addItem(id: string) { if (!hasItem(id)) { data.items.push(id); persist(); } }
+export function removeItem(id: string) { data.items = data.items.filter(i => i !== id); persist(); }
+
+// 懲處編號：每轉一次轉盤 +1，一路累積到遊戲結束
+export function nextPunishNo(): number {
+  const n = (getFlag<number>('punishNo') ?? 0) + 1;
+  setFlag('punishNo', n);
+  return n;
+}
+
 export function resetSave() {
-  data = { done: [], flags: {} };
+  data = { done: [], flags: {}, items: [] };
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
