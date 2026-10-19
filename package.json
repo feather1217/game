@@ -1,0 +1,19 @@
+{
+  "name": "retire-bureau",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "退伍輔導局 — 一周年解謎遊戲",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "3.80.1"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4",
+    "vite": "5.4.8"
+  }
+}

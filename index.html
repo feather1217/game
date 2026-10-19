@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>退伍輔導局</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+</head>
+<body>
+  <div class="frame">
+    <div class="bar">
+      <span class="title">退伍輔導局</span>
+      <span class="sub">重返人類社會適應評估</span>
+    </div>
+    <div id="stage">
+      <div id="game"></div>
+      <div class="pad" id="pad" hidden>
+        <button class="up" data-dir="up">▲</button>
+        <button class="left" data-dir="left">◀</button>
+        <span class="mid">移動</span>
+        <button class="right" data-dir="right">▶</button>
+        <button class="down" data-dir="down">▼</button>
+      </div>
+      <button class="act" id="actBtn" hidden>A<small>互動</small></button>
+      <div id="keypad">
+        <div class="box">
+          <div class="q" id="kpQ"></div>
+          <div class="disp" id="kpDisp"></div>
+          <div class="grid" id="kpGrid"></div>
+          <div class="row2">
+            <button data-k="clear">清除</button>
+            <button class="ok" data-k="enter">送出</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="hint">鍵盤 <b>方向鍵／WASD</b> 移動、<b>空白鍵</b> 互動／繼續；手機用畫面上的按鈕。走到會發光的物件旁按 A。</p>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
