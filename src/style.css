@@ -43,21 +43,51 @@ body{
 .act{position:absolute;bottom:14px;right:12px;width:62px;height:62px;border-radius:50%;
   font-size:.95rem;z-index:5;opacity:.92;flex-direction:column;line-height:1.1}
 .act small{font-size:.6rem;color:var(--muted)}
-#keypad{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
   background:rgba(8,9,13,.78);z-index:8;}
-#keypad .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
   padding:16px;width:min(86%,260px);display:flex;flex-direction:column;gap:10px;}
-#keypad .q{font-size:.82rem;color:var(--muted);line-height:1.5}
+.modal .q{font-size:.82rem;color:var(--muted);line-height:1.5}
+.modal .row2{display:flex;gap:6px}
+.modal .row2 button{flex:1;font-family:var(--font-body);font-size:.8rem;padding:9px 0;border-radius:8px;
+  border:1px solid var(--line);cursor:pointer;background:var(--pad);color:var(--ink)}
+.modal .ok{background:var(--stamp)!important;border-color:var(--stamp)!important;color:#fff!important}
+#textbox .box{width:min(90%,320px)}
+#tbInput{font-family:var(--font-body);font-size:16px;padding:9px 10px;background:#0b0c11;color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;outline:none;min-width:0}
+#tbInput:focus{border-color:var(--muted)}
 #keypad .disp{font-family:var(--font-disp);font-size:1.8rem;letter-spacing:.3em;text-align:center;
   background:#0b0c11;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:1.4em;color:var(--ink)}
 #keypad .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #keypad .grid button{font-family:var(--font-disp);font-size:1.1rem;padding:10px 0;background:var(--pad);
   color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 #keypad .grid button:active{background:var(--pad-active)}
-#keypad .row2{display:flex;gap:6px}
-#keypad .row2 button{flex:1;font-family:var(--font-body);font-size:.8rem;padding:9px 0;border-radius:8px;
-  border:1px solid var(--line);cursor:pointer;background:var(--pad);color:var(--ink)}
-#keypad .ok{background:var(--stamp)!important;border-color:var(--stamp)!important;color:#fff!important}
+
+/* SQL 稽核終端機（書架謎題）：蓋滿整個視窗，遊戲畫面太小放不下 */
+.sql{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.85);padding:16px;box-sizing:border-box}
+.sql .box{width:min(100%,720px);max-height:100%;display:flex;flex-direction:column;gap:8px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-sizing:border-box;overflow:hidden}
+.sql .head{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-disp);font-size:.9rem}
+.sql .head button{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.sql .brief{font-size:.78rem;color:var(--muted);line-height:1.6;white-space:pre-wrap}
+.sql code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.sql textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;min-height:84px;resize:vertical;
+  background:#0b0c11;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;outline:none}
+.sql .bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sql button.run,.sql button.submit{font-family:var(--font-body);font-size:.8rem;padding:7px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--pad);color:var(--ink)}
+.sql button.submit{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.sql .status{font-size:.75rem;color:var(--muted)}
+.sql .status.err{color:#ff8a9a}
+.sql .out{flex:1 1 auto;min-height:60px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#0b0c11}
+.sql table{border-collapse:collapse;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;width:100%}
+.sql th,.sql td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.sql th{color:var(--muted);font-weight:500;position:sticky;top:0;background:#0b0c11}
+.sql td.null{color:var(--muted);font-style:italic}
+.sql .answer{display:flex;gap:8px}
+.sql .answer input{flex:1;min-width:0;font-family:var(--font-body);font-size:16px;padding:7px 10px;background:#0b0c11;
+  color:var(--ink);border:1px solid var(--line);border-radius:8px;outline:none}
 .hint{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.6}
 .hint b{color:var(--ink);font-weight:500}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important}}

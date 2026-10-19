@@ -16,7 +16,8 @@ npm run preview  # 預覽 build 結果
 ```
 
 鍵盤方向鍵／WASD 移動、空白鍵互動；手機有畫面上的方向鍵與 A 鈕。
-Wii 關的原型密碼是 `0801`（見 `src/data/story.ts` 的 `WII_ANSWER`）。
+原型答案：報到口令「去開Wii」、Wii `0801`、書架「【暱稱】」。答案只以雜湊存在
+`src/data/answers.ts`，換答案用 `npm run hash -- <id> <答案>`。網址加 `?reset` 清除存檔。
 
 ## 在家和公司都能做（git 流程）
 

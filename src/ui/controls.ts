@@ -24,6 +24,14 @@ export function mountControls() {
   pad.querySelectorAll<HTMLElement>('button[data-dir]').forEach(b => bindHold(b, b.dataset.dir as HoldProp));
   bindHold(actBtn, 'act');
   setupKeypad();
+  setupTextbox();
+}
+
+// 文字輸入框裡打字時，別讓按鍵傳到 Phaser（不然 WASD／空白鍵會被吃掉、角色會動）
+export function isolateKeys(el: HTMLElement) {
+  const stop = (e: Event) => e.stopPropagation();
+  el.addEventListener('keydown', stop);
+  el.addEventListener('keyup', stop);
 }
 
 // ---------- 密碼鍵盤 ----------
@@ -63,4 +71,38 @@ function setupKeypad() {
 export function askCode(question: string, cb: (v: string) => void) {
   kpQ.textContent = question; kpVal = ''; render();
   kpDone = cb; keypad.style.display = 'flex';
+}
+
+// ---------- 文字輸入框 ----------
+let tbDone: ((v: string | null) => void) | null = null;
+let textbox: HTMLElement, tbQ: HTMLElement, tbInput: HTMLInputElement;
+
+function setupTextbox() {
+  textbox = document.getElementById('textbox') as HTMLElement;
+  tbQ = document.getElementById('tbQ') as HTMLElement;
+  tbInput = document.getElementById('tbInput') as HTMLInputElement;
+  isolateKeys(textbox);
+
+  const finish = (v: string | null) => {
+    textbox.style.display = 'none'; tbInput.blur();
+    const cb = tbDone; tbDone = null;
+    if (cb) cb(v);
+  };
+  textbox.querySelectorAll<HTMLElement>('.row2 button').forEach(b => {
+    b.onclick = () => finish(b.dataset.k === 'enter' ? tbInput.value : null);
+  });
+  tbInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) finish(tbInput.value);
+    else if (e.key === 'Escape') finish(null);
+  });
+}
+
+// 彈出文字輸入；送出回傳字串，取消回傳 null
+export function askText(question: string, placeholder = ''): Promise<string | null> {
+  return new Promise(res => {
+    tbQ.textContent = question;
+    tbInput.value = ''; tbInput.placeholder = placeholder;
+    tbDone = res; textbox.style.display = 'flex';
+    tbInput.focus();
+  });
 }

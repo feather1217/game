@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TS } from '../config';
+import { getCheckpoint } from '../systems/flags';
 
 // 產生佔位像素貼圖（正式版換成你的手繪圖後，刪掉這裡改用 this.load.image）
 export class Boot extends Phaser.Scene {
@@ -24,6 +25,7 @@ export class Boot extends Phaser.Scene {
     mk('counter', 40, 18, g => { g.fillStyle(0x2c303c).fillRect(0, 0, 40, 18); g.fillStyle(0x3a4150).fillRect(0, 0, 40, 4); g.fillStyle(0x7fd4ff).fillRect(3, 8, 8, 1); });
     mk('glow', 20, 20, g => { g.fillStyle(0xffe08a, 0.25).fillCircle(10, 10, 10); g.fillStyle(0xffe08a, 0.35).fillCircle(10, 10, 6); });
 
-    this.scene.start('Entry');
+    // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）
+    this.scene.start(getCheckpoint() ?? 'Entry');
   }
 }

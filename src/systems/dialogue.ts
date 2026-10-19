@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
 import { W, H } from '../config';
+import { input } from '../ui/controls';
+import { playerName } from './flags';
+
+// 台詞裡的 {name} 換成玩家填的名字
+const fill = (s: string) => s.replace(/\{name\}/g, playerName());
 
 export interface Line { who?: string; text: string; }
 export interface Choice { label: string; }
@@ -9,6 +14,7 @@ export class Dialogue {
   s: Phaser.Scene;
   active = false;
   typing = false;
+  private choosing = false;
   private g: Phaser.GameObjects.Graphics;
   private name: Phaser.GameObjects.Text;
   private body: Phaser.GameObjects.Text;
@@ -34,8 +40,8 @@ export class Dialogue {
   }
   private clearChoices() { this.choiceTexts.forEach(t => t.destroy()); this.choiceTexts = []; }
 
-  private panel() {
-    const x = 16, y = H - 86, w = W - 32, h = 72;
+  private panel(h = 72) {
+    const x = 16, y = H - 14 - h, w = W - 32;
     this.g.clear();
     this.g.fillStyle(0x15171f, 0.96).fillRoundedRect(x, y, w, h, 6);
     this.g.lineStyle(1, 0x2a2e3b, 1).strokeRoundedRect(x, y, w, h, 6);
@@ -58,8 +64,8 @@ export class Dialogue {
 
   private show(line: Line) {
     const p = this.panel();
-    this.fullText = line.text;
-    this.name.setText(line.who || '').setPosition(p.x + 12, p.y + 8).setVisible(!!line.who);
+    this.fullText = fill(line.text);
+    this.name.setText(fill(line.who || '')).setPosition(p.x + 12, p.y + 8).setVisible(!!line.who);
     this.body.setText('').setPosition(p.x + 12, p.y + (line.who ? 26 : 14)).setVisible(true);
     this.tip.setPosition(p.x + p.w - 96, p.y + p.h - 16).setVisible(false);
     let n = 0; this.typing = true;
@@ -78,25 +84,60 @@ export class Dialogue {
     this.advanceCb?.();
   }
 
-  // 選擇題：回傳所選 index
-  choose(prompt: string, options: Choice[]): Promise<number> {
+  // 點畫面空白處：選擇題時不算數（避免誤觸選到），其餘同 advance
+  tap() { if (!this.choosing) this.advance(); }
+
+  // 選擇題：回傳所選 index。滑鼠／觸控點選、數字鍵、↑↓（或虛擬方向鍵）＋空白／A
+  choose(prompt: string, options: Choice[], who = '小記'): Promise<number> {
     return new Promise(res => {
-      this.active = true;
-      const p = this.panel();
-      this.name.setText('小記').setPosition(p.x + 12, p.y + 8).setVisible(true);
-      this.body.setText(prompt).setPosition(p.x + 12, p.y + 26).setVisible(true);
-      this.tip.setVisible(false);
+      this.active = true; this.choosing = true;
+      this.tw?.remove(); this.typing = false;
       this.clearChoices();
-      options.forEach((o, idx) => {
-        const ty = p.y + 40 + idx * 14;
-        const t = this.s.add.text(p.x + 16, ty, (idx + 1) + '. ' + o.label,
+      this.body.setText(fill(prompt));
+      const optTop = 26 + this.body.height + 6;
+      const p = this.panel(optTop + options.length * 15 + 4);
+      this.name.setText(fill(who)).setPosition(p.x + 12, p.y + 8).setVisible(true);
+      this.body.setPosition(p.x + 12, p.y + 26).setVisible(true);
+      this.tip.setVisible(false);
+
+      let sel = 0;
+      const n = options.length;
+      const paint = () => this.choiceTexts.forEach((t, i) =>
+        t.setText((i === sel ? '▸ ' : '   ') + (i + 1) + '. ' + fill(options[i].label)).setColor(i === sel ? '#ffd36b' : '#cfd3e0'));
+      const move = (d: number) => { sel = (sel + d + n) % n; paint(); };
+
+      const kb = this.s.input.keyboard!;
+      const onKey = (e: KeyboardEvent) => {
+        const k = parseInt(e.key, 10);
+        if (k >= 1 && k <= n) pick(k - 1);
+        else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') move(-1);
+        else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') move(1);
+      };
+      let prevUp = input.up, prevDown = input.down;
+      const onUpdate = () => {
+        if (input.up && !prevUp) move(-1);
+        if (input.down && !prevDown) move(1);
+        prevUp = input.up; prevDown = input.down;
+      };
+      const pick = (i: number) => {
+        kb.off('keydown', onKey); this.s.events.off('update', onUpdate);
+        this.choosing = false; this.advanceCb = undefined;
+        this.hideAll(); this.active = false;
+        res(i);
+      };
+      this.advanceCb = () => pick(sel);
+      kb.on('keydown', onKey);
+      this.s.events.on('update', onUpdate);
+
+      options.forEach((_, idx) => {
+        const t = this.s.add.text(p.x + 12, p.y + optTop + idx * 15, '',
           { fontFamily: '"Noto Sans TC"', fontSize: '11px', color: '#cfd3e0' })
           .setDepth(52).setScrollFactor(0).setInteractive({ useHandCursor: true });
-        t.on('pointerover', () => t.setColor('#ffd36b'));
-        t.on('pointerout', () => t.setColor('#cfd3e0'));
-        t.on('pointerdown', () => { this.clearChoices(); this.hideAll(); this.active = false; res(idx); });
+        t.on('pointerover', () => { sel = idx; paint(); });
+        t.on('pointerdown', () => pick(idx));
         this.choiceTexts.push(t);
       });
+      paint();
     });
   }
 }

@@ -42,14 +42,20 @@ export class Transition extends Phaser.Scene {
 
     this.cameras.main.fadeIn(300, 0, 0, 0);
 
+    let leaving = false;
     const go = () => {
+      if (leaving) return;
+      leaving = true;
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(d.to, d));
     };
+    // scene.events 不會在場景重啟時清掉，要自己移除，否則第二次轉場會被上一次的監聽帶回舊目的地
+    const onUpdate = () => { if (input.actOnce) { input.actOnce = false; go(); } };
+    this.events.once('shutdown', () => this.events.off('update', onUpdate));
     this.time.delayedCall(700, () => {
       this.input.keyboard!.once('keydown-SPACE', go);
       this.input.once('pointerdown', go);
-      this.events.on('update', () => { if (input.actOnce) { input.actOnce = false; go(); } });
+      this.events.on('update', onUpdate);
     });
   }
 }

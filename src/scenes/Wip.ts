@@ -1,0 +1,37 @@
+import Phaser from 'phaser';
+import { W, H } from '../config';
+import { Dialogue } from '../systems/dialogue';
+import { makeRoom } from '../systems/room';
+import { resetSave } from '../systems/flags';
+import { input } from '../ui/controls';
+import { wipLines, wipRestartPrompt, wipRestartOptions } from '../data/story';
+
+// 暫時的終點：第二科做好之前，第一科結束會停在這裡
+export class Wip extends Phaser.Scene {
+  dlg!: Dialogue;
+  constructor() { super('Wip'); }
+
+  create() {
+    this.cameras.main.setBackgroundColor('#141620');
+    makeRoom(this, true);
+    this.add.text(W / 2, H / 2 - 40, '施工中', { fontFamily: '"DotGothic16"', fontSize: '24px', color: '#dfe4f0' }).setOrigin(0.5);
+    this.dlg = new Dialogue(this);
+    this.cameras.main.fadeIn(400, 0, 0, 0);
+    this.input.keyboard!.on('keydown-SPACE', () => this.dlg.advance());
+    this.input.on('pointerdown', () => { if (this.dlg.active) this.dlg.tap(); });
+    this.start();
+  }
+
+  async start() {
+    await this.dlg.run(wipLines);
+    for (;;) {
+      const i = await this.dlg.choose(wipRestartPrompt, wipRestartOptions);
+      if (i === 0) { resetSave(); this.scene.start('Entry'); return; }
+      await this.dlg.run(wipLines.slice(-1));
+    }
+  }
+
+  update() {
+    if (input.actOnce) { input.actOnce = false; if (this.dlg.active) this.dlg.advance(); }
+  }
+}
