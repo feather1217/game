@@ -18,7 +18,7 @@ export interface Theme {
   file?: string;      // 有填就改播音檔（循環）
 }
 
-export type ThemeId = 'bureau' | 'home' | 'document';
+export type ThemeId = 'bureau' | 'home' | 'document' | 'battle';
 
 export const THEMES: Record<ThemeId, Theme> = {
   // 序幕・入境大廳：冷白日光燈下的等候室音樂，一本正經、略顯無聊
@@ -75,6 +75,31 @@ export const THEMES: Record<ThemeId, Theme> = {
           'A#3 . D4 . F4 . D4 . A#3 . D4 . F4 . D4 . ' +
           'C4 . E4 . G4 . E4 . C4 . E4 . G4 . E4 . ',
       },
+    ],
+  },
+
+  // 序幕・對戰鬧事大叔：快、緊張、有點中二
+  battle: {
+    bpm: 152,
+    cutoff: 5200,
+    tracks: [
+      {
+        wave: 'square', vol: 0.2, gate: 0.85,
+        notes:
+          'A4 - C5 - E5 - A5 - G5 - E5 - C5 - D5 - ' +
+          'C5 - - - A4 - C5 - F5 - - - E5 - D5 - ' +
+          'B4 - D5 - G5 - B5 - A5 - G5 - F5 - D5 - ' +
+          'E5 - - - - - - - G#4 - B4 - D5 - E5 - ',
+      },
+      {
+        wave: 'square', vol: 0.12, gate: 0.5,
+        notes:
+          'A2 . A3 . A2 . A3 . A2 . A3 . A2 . A3 . ' +
+          'F2 . F3 . F2 . F3 . F2 . F3 . F2 . F3 . ' +
+          'G2 . G3 . G2 . G3 . G2 . G3 . G2 . G3 . ' +
+          'E2 . E3 . E2 . E3 . E2 . E3 . G#2 . G#3 . ',
+      },
+      { wave: 'noise', vol: 0.12, notes: 'x . x x x . x . x . x x x . x x '.repeat(4) },
     ],
   },
 

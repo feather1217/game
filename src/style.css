@@ -39,85 +39,100 @@ body{
   border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;
   box-shadow:0 10px 40px rgba(0,0,0,.5);}
 #game{position:absolute;inset:0;overflow:hidden;border-radius:inherit;}
-/* 畫布解析度 ≥ 螢幕實際像素（見 systems/display.ts），讓瀏覽器平滑縮小即可，不用 pixelated */
-#game canvas{display:block;width:100%!important;height:100%!important;}
+/* 畫布解析度 ≥ 螢幕實際像素（見 systems/display.ts），讓瀏覽器「平滑」縮小。
+   Phaser 開了 pixelArt 會在畫布上塞 image-rendering:pixelated，縮小時會直接丟像素、中文筆畫斷掉變糊，這裡蓋掉 */
+#game canvas{display:block;width:100%!important;height:100%!important;image-rendering:auto!important}
+
+/* ══ 像素風介面：方塊邊框、硬陰影、像素字、立體按鈕（不用圓角、漸層、模糊）══ */
+:root{
+  --px-frame:0 0 0 3px #0b0c11,0 0 0 6px #e8eaf0,0 0 0 9px #0b0c11,10px 10px 0 6px rgba(0,0,0,.45);
+  --px-btn:inset -3px -3px 0 #2b2f3a,inset 3px 3px 0 #5a6070;
+  --px-btn-down:inset 3px 3px 0 #2b2f3a,inset -3px -3px 0 #5a6070;
+  --px-ok:inset -3px -3px 0 #8e1d30,inset 3px 3px 0 #ff7a8c;
+  --px-ok-down:inset 3px 3px 0 #8e1d30,inset -3px -3px 0 #ff7a8c;
+  --px-inset:inset 3px 3px 0 #000,inset -3px -3px 0 #2a2e3b;
+}
+.pxbtn,.modal button,.viewer .acts button,.sql button.run,.sql button.submit{
+  font-family:var(--font-disp);font-size:.9rem;letter-spacing:.08em;color:var(--ink);cursor:pointer;
+  border:none;border-radius:0;background:#3b404c;box-shadow:var(--px-btn);padding:8px 14px}
+.modal button:active,.viewer .acts button:active,.sql button.run:active{box-shadow:var(--px-btn-down)}
+.modal .ok,.viewer .acts button.ok,.sql button.submit{background:var(--stamp)!important;color:#fff!important;box-shadow:var(--px-ok)}
+.modal .ok:active,.viewer .acts button.ok:active,.sql button.submit:active{box-shadow:var(--px-ok-down)}
+.modal button:focus-visible,.viewer .acts button:focus-visible,.sql button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+
+/* 手機虛擬鍵 */
 .pad{position:absolute;bottom:10px;left:10px;display:grid;
   grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);
   gap:4px;touch-action:none;user-select:none;z-index:5;opacity:.9;}
-.pad button,.act{font-family:var(--font-disp);color:var(--ink);background:var(--pad);
-  border:1px solid var(--line);border-radius:8px;font-size:1rem;display:flex;
+.pad button,.act{font-family:var(--font-disp);color:var(--ink);background:#3b404c;border:none;border-radius:0;
+  box-shadow:var(--px-btn),0 0 0 2px #0b0c11;font-size:1rem;display:flex;
   align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;cursor:pointer;}
-.pad button:active,.act:active{background:var(--pad-active);}
+.pad button:active,.act:active{box-shadow:var(--px-btn-down),0 0 0 2px #0b0c11;background:#4a2a32}
 .pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}
-.pad .mid{grid-area:2/2;border:none;background:transparent;pointer-events:none;color:var(--muted);font-size:.7rem}
-.act{position:absolute;bottom:14px;right:12px;width:62px;height:62px;border-radius:50%;
+.pad .mid{grid-area:2/2;border:none;background:transparent;pointer-events:none;color:var(--muted);font-size:.7rem;box-shadow:none}
+.act{position:absolute;bottom:14px;right:12px;width:58px;height:58px;
   font-size:.95rem;z-index:5;opacity:.92;flex-direction:column;line-height:1.1}
 .act small{font-size:.6rem;color:var(--muted)}
-.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  background:rgba(8,9,13,.78);z-index:8;}
-.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  padding:16px;width:min(86%,260px);display:flex;flex-direction:column;gap:10px;}
-.modal .q{font-size:.82rem;color:var(--muted);line-height:1.5}
-.modal .row2{display:flex;gap:6px}
-.modal .row2 button{flex:1;font-family:var(--font-body);font-size:.8rem;padding:9px 0;border-radius:8px;
-  border:1px solid var(--line);cursor:pointer;background:var(--pad);color:var(--ink)}
-.modal .ok{background:var(--stamp)!important;border-color:var(--stamp)!important;color:#fff!important}
-#textbox .box{width:min(90%,320px)}
-#tbInput{font-family:var(--font-body);font-size:16px;padding:9px 10px;background:#0b0c11;color:var(--ink);
-  border:1px solid var(--line);border-radius:8px;outline:none;min-width:0}
-#tbInput:focus{border-color:var(--muted)}
-#keypad .disp{font-family:var(--font-disp);font-size:1.8rem;letter-spacing:.3em;text-align:center;
-  background:#0b0c11;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:1.4em;color:var(--ink)}
-#keypad .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#keypad .grid button{font-family:var(--font-disp);font-size:1.1rem;padding:10px 0;background:var(--pad);
-  color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer}
-#keypad .grid button:active{background:var(--pad-active)}
 
-/* SQL 稽核終端機（書架謎題）：蓋滿整個視窗，遊戲畫面太小放不下 */
+/* 密碼鍵盤、文字輸入框（需要時才產生，見 ui/controls.ts） */
+.modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.78);z-index:8;outline:none;animation:fadein .12s steps(2)}
+.modal .box{background:#15171f;border-radius:0;box-shadow:var(--px-frame);font-family:var(--font-disp);
+  padding:14px;width:min(80%,250px);display:flex;flex-direction:column;gap:10px;animation:pop-px .2s steps(3)}
+.modal.textbox .box{width:min(88%,330px)}
+.modal .q{font-size:.85rem;color:#cfd3e0;line-height:1.5;padding-bottom:8px;border-bottom:2px dashed #2a2e3b}
+.modal .row2{display:flex;gap:8px}
+.modal .row2 button{flex:1;padding:9px 0}
+.modal input{font-family:var(--font-disp);font-size:16px;padding:9px 10px;background:#0b0c11;color:var(--ink);
+  border:none;border-radius:0;box-shadow:var(--px-inset);outline:none;min-width:0}
+.modal input:focus{box-shadow:var(--px-inset),0 0 0 2px #ffd36b}
+.modal .disp{font-family:var(--font-disp);font-size:1.8rem;letter-spacing:.35em;text-align:center;color:#ff4d5e;
+  background:#0b0c11;box-shadow:var(--px-inset);padding:8px 0 8px .35em;min-height:1.4em}
+.modal .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modal .grid button{font-size:1.1rem;padding:9px 0}
+
+/* SQL 稽核終端機：蓋滿整個視窗，遊戲畫面太小放不下 */
 .sql{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
-  background:rgba(8,9,13,.85);padding:16px;box-sizing:border-box}
+  background:rgba(8,9,13,.85);padding:20px;box-sizing:border-box}
 .sql .box{width:min(100%,720px);max-height:100%;display:flex;flex-direction:column;gap:8px;
-  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-sizing:border-box;overflow:hidden}
-.sql .head{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-disp);font-size:.9rem}
-.sql .head button{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
-.sql .brief{font-size:.78rem;color:var(--muted);line-height:1.6;white-space:pre-wrap}
+  background:#15171f;border-radius:0;box-shadow:var(--px-frame);padding:14px;box-sizing:border-box;overflow:hidden}
+.sql .head{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-disp);font-size:.95rem;
+  margin:-14px -14px 0;padding:6px 12px;background:#2f5f4a;color:#e8eaf0;box-shadow:inset 0 -3px 0 #1f3f31}
+.sql .head button{background:none;border:none;box-shadow:none;color:#e8eaf0;font-size:1.1rem;cursor:pointer;padding:0 4px}
+.sql .brief{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;font-family:var(--font-disp)}
 .sql code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .sql textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;min-height:84px;resize:vertical;
-  background:#0b0c11;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;outline:none}
+  background:#0b0c11;color:#7fe0a0;border:none;border-radius:0;box-shadow:var(--px-inset);padding:10px;outline:none}
 .sql .bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.sql button.run,.sql button.submit{font-family:var(--font-body);font-size:.8rem;padding:7px 14px;border-radius:8px;cursor:pointer;
-  border:1px solid var(--line);background:var(--pad);color:var(--ink)}
-.sql button.submit{background:var(--stamp);border-color:var(--stamp);color:#fff}
-.sql .status{font-size:.75rem;color:var(--muted)}
+.sql .status{font-size:.78rem;color:var(--muted);font-family:var(--font-disp)}
 .sql .status.err{color:#ff8a9a}
-.sql .out{flex:1 1 auto;min-height:60px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#0b0c11}
+.sql .out{flex:1 1 auto;min-height:60px;overflow:auto;border-radius:0;box-shadow:var(--px-inset);background:#0b0c11}
 .sql table{border-collapse:collapse;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;width:100%}
 .sql th,.sql td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .sql th{color:var(--muted);font-weight:500;position:sticky;top:0;background:#0b0c11}
 .sql td.null{color:var(--muted);font-style:italic}
 .sql .answer{display:flex;gap:8px}
-.sql .answer input{flex:1;min-width:0;font-family:var(--font-body);font-size:16px;padding:7px 10px;background:#0b0c11;
-  color:var(--ink);border:1px solid var(--line);border-radius:8px;outline:none}
+.sql .answer input{flex:1;min-width:0;font-family:var(--font-disp);font-size:16px;padding:7px 10px;background:#0b0c11;
+  color:var(--ink);border:none;border-radius:0;box-shadow:var(--px-inset);outline:none}
 
-/* 檢視視窗（Wii 畫面、道具說明）：蓋在 SQL 終端機之上 */
+/* 檢視視窗（Wii 畫面、大頭照、道具說明）：蓋在 SQL 終端機之上 */
 .viewer,.punish{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
-  background:rgba(8,9,13,.82);padding:16px;box-sizing:border-box;animation:fadein .18s ease-out}
-.viewer .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;
-  box-sizing:border-box;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto;
-  box-shadow:0 20px 60px rgba(0,0,0,.6);animation:popin .22s cubic-bezier(.2,1.4,.4,1)}
-.viewer .box{width:min(100%,640px)}
-.viewer .head{font-family:var(--font-disp);font-size:.95rem;letter-spacing:.05em}
-.viewer .media img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:8px;background:#000}
+  background:rgba(8,9,13,.82);padding:20px;box-sizing:border-box;animation:fadein .12s steps(2)}
+.viewer .box{background:#15171f;border-radius:0;box-shadow:var(--px-frame);padding:0 14px 14px;font-family:var(--font-disp);
+  box-sizing:border-box;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto;
+  width:min(100%,600px);animation:pop-px .2s steps(3)}
+.viewer .head{margin:0 -14px;padding:6px 12px;font-size:.95rem;letter-spacing:.1em;color:#fff;
+  background:#3a5a8c;box-shadow:inset 0 -3px 0 #26324d}
+.viewer .media{padding:6px;background:#0b0c11;box-shadow:var(--px-inset)}
+.viewer .media img{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain;background:#000}
 .viewer .media img.pixel{image-rendering:pixelated}
 .viewer .ph{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;
-  border:2px dashed var(--line);border-radius:8px;color:var(--muted);font-size:.85rem;line-height:1.7;white-space:pre-wrap}
-.viewer .desc{font-size:.85rem;line-height:1.7;color:var(--ink);white-space:pre-wrap}
-.viewer .desc.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;background:#0b0c11;
-  border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  color:var(--muted);font-size:.85rem;line-height:1.7;white-space:pre-wrap;
+  background:repeating-linear-gradient(45deg,#11131a 0 8px,#15171f 8px 16px)}
+.viewer .desc{font-size:.88rem;line-height:1.7;color:var(--ink);white-space:pre-wrap}
+.viewer .desc.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;background:#f3f0e6;color:#20242e;
+  padding:10px 12px;box-shadow:0 0 0 3px #20242e,4px 4px 0 3px rgba(0,0,0,.35)}
 .viewer .acts{display:flex;gap:8px;justify-content:flex-end}
-.viewer .acts button{font-family:var(--font-body);font-size:.85rem;padding:8px 18px;border-radius:8px;cursor:pointer;
-  border:1px solid var(--line);background:var(--pad);color:var(--ink)}
-.viewer .acts button.ok{background:var(--stamp);border-color:var(--stamp);color:#fff}
 
 /* ── 懲罰轉盤（像素風）：方塊邊框、平塗色、像素字、逐格動畫，不用圓角／漸層／模糊 ── */
 .punish{background:rgba(14,5,8,.86)}

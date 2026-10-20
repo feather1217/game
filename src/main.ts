@@ -4,6 +4,7 @@ import { W, H } from './config';
 import { mountControls } from './ui/controls';
 import { Boot } from './scenes/Boot';
 import { Entry } from './scenes/Entry';
+import { Battle } from './scenes/Battle';
 import { Transition } from './scenes/Transition';
 import { Home } from './scenes/Home';
 import { Wip } from './scenes/Wip';
@@ -35,7 +36,7 @@ function boot() {
     backgroundColor: '#0b0c11',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, width: W, height: H, debug: false } },
-    scene: [Boot, Entry, Transition, Home, Wip],
+    scene: [Boot, Entry, Battle, Transition, Home, Wip],
   });
 }
 

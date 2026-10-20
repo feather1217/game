@@ -59,7 +59,7 @@ export const PLAYER_SHEET: CharSheet = {
     left: walk('left'),      // 面向左 ✔
     // right: walk('right'), // 面向右（不給就翻轉 left）
   },
-  height: 24, // 遊戲裡的身高（像素）。覺得太小就調大，例如 28、32
+  height: 32, // 遊戲裡的身高（像素）。32＝兩格地磚，和兩倍精細度的場景像素粗細一致
   frameWidth: 16,
   frameHeight: 24,
   framesPerDir: 4,

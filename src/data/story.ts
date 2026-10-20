@@ -3,6 +3,7 @@ import type { PickMenu } from '../systems/pick';
 
 // ── 待替換的真實內容用【】標出 ──
 // 把劇情集中在這裡，方便你改台詞而不用動遊戲程式。
+// 彩色字：寫 [綠]要變色的字[/]。可用顏色：綠 紅 藍 黃 金 灰 粉（在 systems/dialogue.ts 的 TEXT_COLORS 加）。
 // 答案本身不放這裡，放 data/answers.ts（只存雜湊）。
 
 // 主角名字由玩家在序幕自己填。台詞裡寫 {name}（或用 PLAYER）會在顯示時換成他填的名字。
@@ -94,6 +95,128 @@ export const clerkTicket: Line[] = [
   { who: '小記', text: '號碼 A001，受理。請先填寫姓名。' },
 ];
 
+// ── 鬧事大叔：填完名字後觸發，打贏才能繼續報到（只會發生一次，存成 pro.brawl）──
+
+export const brawlIntro: Line[] = [
+  { text: '〔砰！大門被推開，一個穿藍白拖的大叔衝了進來，直接擠到你前面。〕' },
+  { who: '大叔', text: '讓一下讓一下！我只是要問一個問題！' },
+  { who: '小記', text: '先生，請先抽號碼牌。' },
+  { who: '大叔', text: '問一下而已啦！抽什麼號碼牌！你們公務員就是這樣！' },
+  { who: '小記', text: '……A001。依規定，本局不介入民眾糾紛。' },
+  { who: PLAYER, text: '……所以呢？' },
+  { who: '小記', text: '所以請受評人自行處理。本項目列入評估。' },
+];
+
+export const brawlWin: Line[] = [
+  { text: '〔大叔抓起腰包，踩著藍白拖從大門逃走了。〕' },
+  { who: '小記', text: '秩序已恢復。受評人「維持公共秩序」項目，勉強及格。' },
+  { who: '小記', text: '（整理了一下桌面）……我們剛剛說到哪了。' },
+];
+
+// 對戰（scenes/Battle.ts）。dmg＝扣大叔多少血（滿血 100）。
+// again＝同一招第二次以後改用這組；qte＝時機小遊戲（按得準不準決定傷害）
+export type Hit = { dmg: number; lines: Line[] };
+export interface BattleMove {
+  label: string; dmg: number; lines: Line[];
+  again?: Hit;
+  qte?: { perfect: Hit; good: Hit; miss: Hit };
+}
+
+export const BATTLE = {
+  enemy: '插隊大叔',
+  level: 'Lv.58',
+  hp: 100,
+  patience: 100, // 主角的「耐心」，歸零就跳懲罰轉盤，再補滿重來
+  intro: [{ text: '野生的插隊大叔跳了出來！' }, { who: '大叔', text: '少年仔，我跟你講，我排隊從來沒輸過。' }] as Line[],
+  prompt: '要怎麼做？',
+  moves: [
+    {
+      label: '講道理', dmg: 8,
+      lines: [{ text: '你耐心地解釋排隊的重要性。' }, { who: '大叔', text: '我趕時間啦！你有我趕嗎！' }],
+      again: { dmg: 6, lines: [{ text: '你又講了一次道理。' }, { who: '大叔', text: '你很煩欸，跟我女兒一樣。' }] },
+    },
+    {
+      label: '出示號碼牌', dmg: 30,
+      lines: [{ text: '你亮出號碼牌 A001。' }, { text: '效果絕佳！大叔根本沒有號碼牌。' }],
+      again: { dmg: 4, lines: [{ text: '你又亮了一次號碼牌。' }, { text: '大叔假裝在看天花板。' }] },
+    },
+    {
+      // 時機小遊戲：游標來回跑，按在綠色＝完美、黃色＝普通、其他＝失手
+      label: '伏地挺身示威', dmg: 0,
+      lines: [{ text: '你趴到地上，準備當場做伏地挺身。' }],
+      qte: {
+        perfect: { dmg: 32, lines: [{ text: '完美！標準到可以拍成教學影片。' }, { text: '大叔默默縮了一下肚子。' }] },
+        good: { dmg: 18, lines: [{ text: '做得還行。大叔有點動搖了。' }] },
+        miss: { dmg: 3, lines: [{ text: '你的手滑了一下，臉直接貼地。' }, { who: '大叔', text: '哈！退伍就退化了喔！' }] },
+      },
+    },
+    {
+      label: '請小記處理', dmg: 0,
+      lines: [{ who: '小記', text: '本局不介入民眾糾紛。本局只負責記錄。' }, { text: '什麼事都沒發生。' }],
+    },
+  ] as BattleMove[],
+
+  // 大叔血量剩這個比例以下，「請小記處理」會換成必殺技
+  finisherAt: 0.4,
+  finisher: {
+    label: '打給贊助者', dmg: 999,
+    lines: [
+      { text: '你默默拿出手機，撥了一通電話。' },
+      { text: '電話那頭傳來贊助者的聲音。大叔只聽了三秒，臉色就白了。' },
+      { text: '會心一擊！！' },
+    ],
+  } as BattleMove,
+
+  // 會心一擊：一般招式有機率 ×1.5
+  critChance: 0.15,
+  crit: [{ text: '會心一擊！' }] as Line[],
+
+  // 藍白拖：大叔有機率蓄力，下一回合丟過來。蓄力那回合會出現「接住藍白拖」
+  chargeChance: 0.3,
+  charge: [{ text: '大叔脫下了一隻藍白拖，高高舉起……' }, { text: '（大叔正在蓄力！）' }] as Line[],
+  catchMove: { label: '接住藍白拖', dmg: 0, lines: [] } as BattleMove,
+  catchOk: { dmg: 25, lines: [{ text: '你一把接住飛來的藍白拖，順手丟回去！' }, { text: '大叔只剩一隻鞋，愣在原地。' }] } as Hit,
+  stunned: [{ text: '大叔低頭找另一隻鞋，這回合什麼都沒做。' }] as Line[],
+  throwHit: { dmg: 30, lines: [{ text: '大叔丟出藍白拖！' }, { text: '啪！正中你的臉。' }] } as Hit,
+
+  // 大叔血剩一半時（只發生一次）：打電話討救兵
+  momAt: 0.5,
+  mom: [
+    { text: '大叔掏出手機。' },
+    { who: '大叔', text: '喂？媽！有人欺負我！' },
+    { text: '……電話沒人接。大叔的氣勢少了一半。' },
+  ] as Line[],
+
+  // 大叔一般反擊（隨機），dmg＝扣主角多少耐心
+  enemyMoves: [
+    { dmg: 15, lines: [{ text: '大叔使出「我認識你們局長」！' }] },
+    { dmg: 20, lines: [{ text: '大叔使出「我繳稅養你們的」！' }] },
+    { dmg: 10, lines: [{ text: '大叔使出「開擴音大聲講電話」！' }] },
+    { dmg: 12, lines: [{ text: '大叔使出「裝傻」！' }, { who: '大叔', text: '蛤？你說什麼？我聽不懂。' }] },
+    { dmg: 18, lines: [{ text: '大叔使出「我當兵的時候哪像你們這樣」！' }, { text: '你的退伍魂受到了傷害。' }] },
+    { dmg: 14, lines: [{ text: '大叔使出「我要客訴你」！' }, { who: '小記', text: '客訴請抽號碼牌。' }] },
+  ],
+
+  // 小記在旁邊的冷吐槽（每回合有機率出現一句，不重複）
+  quipChance: 0.35,
+  quips: [
+    [{ who: '小記', text: '本局已記錄。' }],
+    [{ who: '小記', text: '受評人表現尚可。本局不予置評。' }],
+    [{ who: '小記', text: '提醒：大廳禁止躺臥。伏地挺身不在此限。' }],
+    [{ who: '小記', text: '本局預算有限，請勿損壞公物。包括大叔。' }],
+    [{ who: '小記', text: '……（小記在喝茶）' }],
+  ] as Line[][],
+
+  lose: [{ text: '你的耐心歸零了。依規懲處。' }] as Line[],
+  retry: [{ text: '你深呼吸了三次。耐心補滿了。' }, { who: '大叔', text: '還來喔？' }] as Line[],
+  win: [
+    { text: '插隊大叔落荒而逃！' },
+    { text: '獲得經驗值 87。' },
+    { text: '{name} 升級了！社會化程度 +1，耐心上限 +0。' },
+    { text: '另外獲得：小記的一點點尊重。' },
+  ] as Line[],
+};
+
 export const namePrompt = '受理單・姓名欄（' + NAME_MAX + ' 字以內）';
 
 export const nameEmpty: Line[] = [
@@ -108,7 +231,7 @@ export const entryLines: Line[] = [
   { who: '小記', text: '受理。{name} 先生，你的除役程序卡關了。' },
   { who: '小記', text: '系統顯示：尚未通過「重返人類社會適應評估」。' },
   { who: '小記', text: '不用問我是誰。你只要知道——（蓋章）——本評估由「您的女友」全額贊助、全程監修、並保留最終解釋權。' },
-  { who: PLAYER, text: '……所以這整件事，是她搞的。' },
+  { who: PLAYER, text: '……我就知道。' },
   { who: '小記', text: '評估共五科，全數通過即核發《自由人證明》。答錯或陣亡者，依規懲處。' },
 ];
 
@@ -197,9 +320,15 @@ export const benchMenu: PickMenu = {
   ],
 };
 
+// ── 解碼器啟用謎題：四個物件貼著不同顏色的財產標籤，照解碼器螢幕上的顏色順序（綠紅藍黃）輸入 ──
+// TODO 想換啟用碼：改這裡的數字，再跑 npm run hash -- decoderlock <綠紅藍黃四個數字>
+export const STICKER_NO = { green: '8', red: '3', blue: '1', yellow: '0' };
+
+export const boardSticker: Line[] = [{ text: `〔公告欄右下角貼著一張[綠]綠色[/]的財產標籤：「[綠]No.${STICKER_NO.green}[/]」。〕` }];
+
 // 自動販賣機
 export const vendingMenu: PickMenu = {
-  prompt: '自動販賣機。投幣孔旁貼著：「僅收贊助者發行之貨幣」。',
+  prompt: `自動販賣機。側面貼著[紅]紅色[/]的財產標籤：「[紅]No.${STICKER_NO.red}[/]」。投幣孔旁寫著：「僅收贊助者發行之貨幣」。`,
   options: [
     {
       label: '投幣買一罐咖啡。',
@@ -264,7 +393,7 @@ export const plantMenu: PickMenu = {
 
 // 大頭貼機：拍一張會吐出他當兵時的證件照（data/art.ts 的 CLUES.idphoto）
 export const photoMenu: PickMenu = {
-  prompt: '大頭貼機・退伍紀念版。「拍一張，留住你最好的一面。」',
+  prompt: `大頭貼機・退伍紀念版。「拍一張，留住你最好的一面。」機身下方貼著[藍]藍色[/]的財產標籤：「[藍]No.${STICKER_NO.blue}[/]」。`,
   options: [
     {
       label: '拍一張。',
@@ -297,9 +426,11 @@ export const doorMenu: PickMenu = {
 };
 
 // 垃圾桶：硬抽過號碼牌的話，裡面會有自己的違規通知單
-export const trashEmpty: Line[] = [{ text: '〔垃圾桶是空的。本局連垃圾都很少。〕' }];
+const trashSticker: Line = { text: `〔垃圾桶上貼著[黃]黃色[/]的財產標籤：「[黃]No.${STICKER_NO.yellow}[/]」。連垃圾桶都有編號。〕` };
+export const trashEmpty: Line[] = [trashSticker, { text: '〔裡面是空的。本局連垃圾都很少。〕' }];
 export const trashTicket: Line[] = [
-  { text: '〔垃圾桶裡有一張揉爛的違規通知單。上面寫著：A001。〕' },
+  trashSticker,
+  { text: '〔裡面有一張揉爛的違規通知單。上面寫著：A001。〕' },
   { who: PLAYER, text: '……是我。' },
 ];
 
@@ -307,8 +438,8 @@ export const trashTicket: Line[] = [
 export const checkinAsk: Line[] = [
   { who: '小記', text: '開始前，請完成報到。請出示「報到口令」。' },
   { who: PLAYER, text: '什麼口令？沒有人跟我說過。' },
-  { who: '小記', text: '贊助者已將口令寄存於您這台瀏覽器的「本機儲存空間」。依《寄存物管理辦法》，本局無權代為開啟。' },
-  { who: '小記', text: '另，寄存物已加密。右側角落有一台公用解碼器，請自行處理。' },
+  { who: '小記', text: '口令已由贊助者寄存。依《寄存物管理辦法》，本局只能透露：它不在這個畫面上，但離你很近。' },
+  { who: '小記', text: '另，寄存物一律加密處理。本局恰好有一台解碼器。恰好。' },
 ];
 
 export const checkinTouch: Line[] = [
@@ -352,6 +483,16 @@ export const decoderNoTicket: Line[] = [
 export const decoderUnstamped: Line[] = [
   { who: PLAYER, text: '號碼牌我有啊。' },
   { text: '〔螢幕補充：「未核章者，視同未抽。」〕' },
+];
+
+// 核章後、還沒輸入啟用碼
+export const decoderNeedCode: Line[] = [
+  { text: '〔螢幕顯示：「本機尚未啟用，請輸入啟用碼」。下方排著[綠]綠[/]、[紅]紅[/]、[藍]藍[/]、[黃]黃[/]四個色塊，每個色塊底下有一格空白。〕' },
+];
+export const decoderCodePrompt = '公用解碼器・請輸入啟用碼';
+export const decoderCodeWrong: Line[] = [{ who: '解碼器', text: '啟用碼錯誤。' }];
+export const decoderUnlocked: Line[] = [
+  { text: '〔嗶。四個色塊依序亮起，螢幕上的燈號轉[綠]綠[/]：「本機已啟用」。〕' },
 ];
 
 export const decoderOn: Line[] = [

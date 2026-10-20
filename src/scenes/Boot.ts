@@ -1,9 +1,15 @@
 import Phaser from 'phaser';
-import { TS } from '../config';
+import { TS, W } from '../config';
 import { getCheckpoint } from '../systems/flags';
 import { CHAR_SHEETS, CharSheet, DIRS, Dir, animKey } from '../data/sprites';
-import { ART } from '../data/art';
+import { ART, ART_SCALE } from '../data/art';
 import { ZOOM } from '../systems/display';
+import { LOBBY_ART, drawClerk } from '../art/lobby';
+
+// 沒給圖時用程式美術畫的角色：key → [寬, 高, 畫法]（兩倍精細度）
+const DRAWN_CHARS: Record<string, [number, number, (c: CanvasRenderingContext2D) => void]> = {
+  clerk: [40, 64, drawClerk],
+};
 
 // 產生佔位像素貼圖（正式版換成你的手繪圖後，刪掉這裡改用 this.load.image）
 export class Boot extends Phaser.Scene {
@@ -24,8 +30,16 @@ export class Boot extends Phaser.Scene {
   }
 
   create() {
+    // 手繪圖的顯示倍率：底圖一律縮成 480 寬；其他照兩倍精細度畫，顯示 0.5（見 data/art.ts）
+    Object.keys(ART).forEach(key => {
+      if (!this.textures.exists(key)) return;
+      const t = this.textures.get(key);
+      (t.customData as any).scale = key.startsWith('bg-') ? W / t.getSourceImage().width : ART_SCALE;
+    });
+
     CHAR_SHEETS.forEach(s => {
       if (!this.textures.exists(s.key) && s.dirUrls) this.sheetFromDirs(s);
+      if (!this.textures.exists(s.key) && DRAWN_CHARS[s.key]) this.sheetFromDrawer(s, ...DRAWN_CHARS[s.key]);
       if (!this.textures.exists(s.key)) this.placeholderSheet(s);
       DIRS.forEach((dir, row) => this.anims.create({
         key: animKey(s.key, dir),
@@ -49,50 +63,13 @@ export class Boot extends Phaser.Scene {
       g.fillStyle(0xcc5b5b).fillRect(2, 1, 3, 6); g.fillStyle(0x5ba9cc).fillRect(6, 1, 3, 6); g.fillStyle(0xc9b85b).fillRect(10, 2, 3, 5);
       g.fillStyle(0x7bbd7b).fillRect(3, 10, 4, 6); g.fillStyle(0xb57bbd).fillRect(9, 10, 3, 6);
     });
-    mk('counter', 40, 18, g => { g.fillStyle(0x2c303c).fillRect(0, 0, 40, 18); g.fillStyle(0x3a4150).fillRect(0, 0, 40, 4); g.fillStyle(0x7fd4ff).fillRect(3, 8, 8, 1); });
-    // 大廳：抽號機、公用解碼器（螢幕燈號另外疊一個小方塊，鎖住紅、啟用綠）、等候椅
-    mk('ticketmachine', 14, 24, g => {
-      g.fillStyle(0x8c3a44).fillRect(0, 0, 14, 24); g.fillStyle(0xa84a55).fillRect(0, 0, 14, 3);
-      g.fillStyle(0x1b1d24).fillRect(3, 6, 8, 5); g.fillStyle(0xf3f0e6).fillRect(4, 14, 6, 2);
-    });
-    mk('decoder', 26, 20, g => {
-      g.fillStyle(0x3a4150).fillRect(0, 0, 26, 20); g.fillStyle(0x4a5366).fillRect(0, 0, 26, 3);
-      g.fillStyle(0x0d1016).fillRect(3, 5, 20, 9); g.fillStyle(0x2a2e3b).fillRect(3, 16, 20, 2);
-    });
-    mk('bench', 40, 10, g => { g.fillStyle(0x3b404c).fillRect(0, 0, 40, 10); g.fillStyle(0x4a5060).fillRect(0, 0, 40, 3); });
-    // 大廳其他物件：出口門、販賣機、公告欄、意見箱、盆栽、大頭貼機、垃圾桶
-    mk('door', 36, 16, g => {
-      g.fillStyle(0x1b1d24).fillRect(0, 0, 36, 16); g.fillStyle(0x4a5366).fillRect(2, 0, 15, 16); g.fillStyle(0x4a5366).fillRect(19, 0, 15, 16);
-      g.fillStyle(0x7fd4ff).fillRect(4, 3, 11, 4); g.fillStyle(0x7fd4ff).fillRect(21, 3, 11, 4); g.fillStyle(0x5fd38a).fillRect(14, 0, 8, 2);
-    });
-    mk('vending', 22, 32, g => {
-      g.fillStyle(0x2f5f9a).fillRect(0, 0, 22, 32); g.fillStyle(0x3a72b5).fillRect(0, 0, 22, 3);
-      g.fillStyle(0x0d1016).fillRect(3, 5, 12, 18);
-      [[4, 6, 0xd6334b], [8, 6, 0xffe08a], [12, 6, 0x5fd38a], [4, 12, 0xf3f0e6], [8, 12, 0xd6334b], [12, 12, 0x7fd4ff], [4, 18, 0xffe08a], [8, 18, 0x5fd38a]]
-        .forEach(([x, y, c]) => g.fillStyle(c).fillRect(x, y, 2, 4));
-      g.fillStyle(0x1b1d24).fillRect(17, 8, 3, 6); g.fillStyle(0x0d1016).fillRect(3, 26, 12, 3);
-    });
-    mk('board', 30, 18, g => {
-      g.fillStyle(0x6b4a2f).fillRect(0, 0, 30, 18); g.fillStyle(0xb08a5a).fillRect(2, 2, 26, 14);
-      g.fillStyle(0xf3f0e6).fillRect(4, 4, 8, 9); g.fillStyle(0xf3f0e6).fillRect(14, 3, 6, 7); g.fillStyle(0xffe08a).fillRect(21, 5, 6, 8);
-      g.fillStyle(0xd6334b).fillRect(7, 4, 2, 1); g.fillStyle(0xd6334b).fillRect(16, 3, 2, 1);
-    });
-    mk('suggestbox', 16, 22, g => {
-      g.fillStyle(0x3b404c).fillRect(7, 12, 2, 10); g.fillStyle(0xd6334b).fillRect(0, 0, 16, 13);
-      g.fillStyle(0xa8283c).fillRect(0, 10, 16, 3); g.fillStyle(0x0b0c11).fillRect(4, 3, 8, 2); g.fillStyle(0xf3f0e6).fillRect(5, 6, 6, 2);
-    });
-    mk('plant', 14, 22, g => {
-      g.fillStyle(0x3d7a4a).fillRect(3, 0, 8, 6); g.fillStyle(0x4f9a5c).fillRect(0, 4, 7, 6); g.fillStyle(0x4f9a5c).fillRect(7, 3, 7, 7);
-      g.fillStyle(0x3d7a4a).fillRect(2, 9, 10, 4); g.fillStyle(0x8a5a3a).fillRect(2, 13, 10, 9); g.fillStyle(0x6b4530).fillRect(2, 13, 10, 2);
-    });
-    mk('photobooth', 26, 34, g => {
-      g.fillStyle(0xe8b33a).fillRect(0, 0, 26, 34); g.fillStyle(0xd6334b).fillRect(0, 0, 26, 6);
-      g.fillStyle(0xf3f0e6).fillRect(3, 1, 20, 4); g.fillStyle(0x2a1d0e).fillRect(14, 9, 10, 25);
-      g.fillStyle(0x8a3a5a).fillRect(15, 10, 8, 22); g.fillStyle(0x0b0c11).fillRect(3, 10, 8, 7); g.fillStyle(0x7fd4ff).fillRect(5, 12, 4, 3);
-    });
-    mk('trash', 10, 12, g => {
-      g.fillStyle(0x5a6070).fillRect(0, 0, 10, 3); g.fillStyle(0x4a5060).fillRect(1, 3, 8, 9);
-      g.fillStyle(0x3b404c).fillRect(3, 4, 1, 7); g.fillStyle(0x3b404c).fillRect(6, 4, 1, 7);
+    // 大廳：兩倍精細度的程式美術（src/art/lobby.ts），顯示時縮成 0.5；有手繪圖就跳過
+    Object.entries(LOBBY_ART).forEach(([key, a]) => {
+      if (this.textures.exists(key)) return;
+      const t = this.textures.createCanvas(key, a.w, a.h)!;
+      a.draw(t.getContext());
+      t.refresh();
+      (t.customData as any).scale = ART_SCALE;
     });
     // 家：電視、沙發、書桌電腦、櫃子（抽屜）、冰箱
     mk('tv', 36, 26, g => {
@@ -189,6 +166,19 @@ export class Boot extends Phaser.Scene {
     tex.refresh();
     for (let row = 0; row < DIRS.length; row++)
       for (let i = 0; i < n; i++) tex.add(row * n + i, 0, i * fw, row * fh, fw, fh);
+  }
+
+  // 用程式美術畫的角色（目前只有小記）：同一張圖填滿所有格子，顯示倍率 0.5
+  private sheetFromDrawer(s: CharSheet, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+    const n = s.framesPerDir;
+    const tex = this.textures.createCanvas(s.key, w * n, h * DIRS.length)!;
+    const ctx = tex.getContext();
+    for (let row = 0; row < DIRS.length; row++)
+      for (let i = 0; i < n; i++) { ctx.save(); ctx.translate(i * w, row * h); draw(ctx); ctx.restore(); }
+    tex.refresh();
+    for (let row = 0; row < DIRS.length; row++)
+      for (let i = 0; i < n; i++) tex.add(row * n + i, 0, i * w, row * h, w, h);
+    s.frameWidth = w; s.frameHeight = h; s.scale = ART_SCALE;
   }
 
   // 照 sprite sheet 排版畫一張佔位小人（4 方向 × N 格走路），讓動畫程式跟正式圖走同一條路

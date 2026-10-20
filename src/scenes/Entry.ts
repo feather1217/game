@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { W, H } from '../config';
 import { Dialogue } from '../systems/dialogue';
-import { makeRoom, addPlayer, movePlayer, actionPressed, nearest, controlsHint, Interactable } from '../systems/room';
+import { makeRoom, addPlayer, movePlayer, actionPressed, nearest, controlsHint, prop, ysort, breathe, Interactable } from '../systems/room';
+import { WALL_BOTTOM } from '../art/lobby';
+import { BATTLE_END } from './Battle';
 import { check } from '../systems/verify';
 import { isDone, markDone, setCheckpoint, setFlag, getFlag } from '../systems/flags';
 import { placeDeposit, decodeDeposit } from '../systems/vault';
-import { askText, isTouch } from '../ui/controls';
+import { askText, askCode, isTouch } from '../ui/controls';
 import { punish } from '../ui/punishWheel';
 import { setupCamera } from '../systems/display';
 import { playMusic, sfx } from '../systems/audio';
@@ -18,6 +20,7 @@ import {
   vendingMenu, boardNotices, suggestionMenu, plantMenu, photoMenu, doorMenu, trashEmpty, trashTicket,
   checkinAsk, checkinTouch, checkinStamped, depositMissing, checkinPrompt, checkinWrong, checkinCancel, checkinRight,
   decoderLocked, decoderNoTicket, decoderUnstamped, decoderOn, decoderPrompt, decoderFail, decoderCancel, decoderResult,
+  decoderNeedCode, decoderCodePrompt, decoderCodeWrong, decoderUnlocked, boardSticker, brawlIntro, brawlWin,
   consoleEgg,
 } from '../data/story';
 
@@ -25,7 +28,8 @@ let eggShown = false;
 
 const LED_OFF = 0xd6334b, LED_ON = 0x5fd38a;
 
-// 序幕・入境大廳：抽號機（左上）→ 小記（正中間）→ 解碼器（右上，核章後啟用）→ 回小記報到
+// 序幕・入境大廳：抽號機 → 小記核章 → 解碼器（找四色財產標籤輸入啟用碼）→ 貼上寄存物 → 回小記報到
+// 進度另有 pro.unlock（解碼器已啟用）
 // 進度存在 done：pro.ticket（抽過號）、pro.stamp（核過章）、pro.decoded（解過碼）
 export class Entry extends Phaser.Scene {
   dlg!: Dialogue;
@@ -36,6 +40,7 @@ export class Entry extends Phaser.Scene {
   interactables: Interactable[] = [];
   hintArrow!: Phaser.GameObjects.Text;
   led!: Phaser.GameObjects.Rectangle;
+  callNo!: Phaser.GameObjects.Text;
   busy = false;
   depositOk = true;
 
@@ -47,66 +52,82 @@ export class Entry extends Phaser.Scene {
     playMusic('bureau');
     this.depositOk = placeDeposit();
     this.cameras.main.setBackgroundColor('#141620');
-    const walls = makeRoom(this, true, 'bg-entry');
-    this.add.text(W / 2, 30, '退伍輔導局', { fontFamily: '"DotGothic16"', fontSize: '20px', color: '#dfe4f0' }).setOrigin(0.5);
-    this.add.text(W / 2, 48, '第七櫃台　受理中', { fontFamily: '"Noto Sans TC"', fontSize: '10px', color: '#7f8699' }).setOrigin(0.5);
+    this.interactables = [];
+    const walls = makeRoom(this, true, 'bg-entry', { top: WALL_BOTTOM + 2, side: 10, bottom: 8 });
+    const solids: Phaser.GameObjects.Zone[] = [];
 
-    // 可互動物件底下的光暈（先畫，壓在物件下面）
-    [[56, 66], [W - 56, 64], [W / 2, 110]].forEach(([x, y]) => {
-      const g = this.add.image(x, y, 'glow').setScale(1.6);
-      this.tweens.add({ targets: g, alpha: { from: 0.35, to: 0.9 }, duration: 1000, yoyo: true, repeat: -1 });
+    // 擺物件：prop() 處理縮放與前後遮擋；有 fn 就登記成互動點（腳踩到碰撞框前緣附近就能互動）
+    const put = (x: number, y: number, key: string, base: number, label?: string, fn?: () => void) => {
+      const { img, zone } = prop(this, x, y, key, base);
+      if (zone) solids.push(zone);
+      if (fn) this.interactables.push({
+        x, y: zone ? zone.y + zone.height / 2 + 2 : y + img.displayHeight / 2 + 6,
+        label: label ?? key, fn, ay: y - img.displayHeight / 2 - 8,
+      });
+      return img;
+    };
+
+    // 叫號看板的數字（底圖畫了看板框，抽號後從 ---- 跳成 A001）
+    this.callNo = this.add.text(W / 2, 30.5, isDone('pro.ticket') ? 'A001' : '----', {
+      fontFamily: '"DotGothic16"', fontSize: '9px', color: '#ff4d5e',
+    }).setOrigin(0.5).setDepth(9);
+
+    // 三個主要物件底下的光暈
+    [[138, 96], [342, 96], [W / 2, 94]].forEach(([x, y]) => {
+      const g = this.add.image(x, y, 'glow').setScale(1.4).setDepth(5);
+      this.tweens.add({ targets: g, alpha: { from: 0.3, to: 0.75 }, duration: 1100, yoyo: true, repeat: -1 });
     });
 
-    // 正中間：小記站在櫃台後面（櫃台後畫，蓋住她的腳）
-    this.add.sprite(W / 2, 94, CLERK_SHEET.key, idleFrame(CLERK_SHEET, 'down')).setScale(CLERK_SHEET.scale ?? 1);
-    const counter = this.physics.add.staticImage(W / 2, 110, 'counter');
+    // 正中間：小記站在第七櫃台後面（前後遮擋讓櫃台蓋住她的下半身）
+    const clerk = this.add.sprite(W / 2, 56, CLERK_SHEET.key, idleFrame(CLERK_SHEET, 'down')).setScale(CLERK_SHEET.scale ?? 1);
+    breathe(this, clerk);
+    ysort(clerk);
+    put(W / 2, 63, 'counter', 0.52, '小記', () => this.clerk());
 
-    // 左上：抽號機；右上：公用解碼器（螢幕燈號：紅＝鎖住、綠＝啟用）
-    const ticket = this.physics.add.staticImage(56, 66, 'ticketmachine');
-    this.add.text(56, 84, '抽號機', { fontFamily: '"Noto Sans TC"', fontSize: '8px', color: '#7f8699' }).setOrigin(0.5, 0);
-    const decoder = this.physics.add.staticImage(W - 56, 64, 'decoder');
-    this.add.text(W - 56, 80, '公用解碼器', { fontFamily: '"Noto Sans TC"', fontSize: '8px', color: '#7f8699' }).setOrigin(0.5, 0);
-    this.led = this.add.rectangle(W - 56, 61, 16, 5, isDone('pro.stamp') ? LED_ON : LED_OFF, 0.85);
+    // 櫃台兩側：抽號機、公用解碼器（螢幕上的燈號：紅＝鎖住、綠＝啟用）
+    put(138, 78, 'ticketmachine', 0.5, '抽號機', () => this.ticketMachine());
+    const decoder = put(342, 80, 'decoder', 0.5, '解碼器', () => this.decoder());
+    this.led = this.add.rectangle(342, 76, 22, 2, isDone('pro.unlock') ? LED_ON : LED_OFF).setDepth(decoder.depth + 0.01);
 
-    // 等候椅與其他擺設（都會擋路，大多可以互動）
-    const benches = [W / 2 - 110, W / 2 + 110].map(x => this.physics.add.staticImage(x, 184, 'bench'));
-    const props = [
-      this.physics.add.staticImage(150, 26, 'board'),
-      this.physics.add.staticImage(330, 30, 'suggestbox'),
-      this.physics.add.staticImage(30, 138, 'vending'),
-      this.physics.add.staticImage(W - 30, 136, 'photobooth'),
-      this.physics.add.staticImage(30, 232, 'plant'),
-      this.physics.add.staticImage(W - 30, 232, 'plant'),
-      this.physics.add.staticImage(W / 2, H - 8, 'door'),
-      this.physics.add.staticImage(W / 2 + 34, 116, 'trash'),
-    ];
+    // 牆邊與角落
+    put(40, 34, 'board', 0, '公告欄', () => this.board());
+    put(446, 74, 'suggestbox', 0.5, '意見箱', () => this.suggestion());
+    put(24, 132, 'vending', 0.55, '販賣機', () => this.menu(vendingMenu));
+    put(458, 132, 'photobooth', 0.55, '大頭貼機', () => this.menu(photoMenu));
+    put(24, 82, 'plant', 0.4, '盆栽', () => this.menu(plantMenu));
+    put(24, 242, 'plant', 0.4, '盆栽', () => this.menu(plantMenu));
+    put(456, 242, 'plant', 0.4, '盆栽', () => this.menu(plantMenu));
+    put(118, 104, 'trash', 0.6, '垃圾桶', () => this.look((getFlag<number>('ticketAbuse') ?? 0) > 0 ? trashTicket : trashEmpty));
 
-    this.add.rectangle(0, 0, W, H, 0x3a5a8c, 0.08).setOrigin(0).setDepth(40);
+    // 等候區：兩塊地毯上各兩排椅子
+    [150, 330].forEach(x => [180, 212].forEach(y => put(x, y, 'bench', 0.7, '等候椅', () => this.menu(benchMenu))));
 
-    this.player = addPlayer(this, W / 2, H - 62, 'up');
+    // 出口（下牆中間）
+    put(W / 2, 264, 'door', 0, '出口', () => this.menu(doorMenu));
+
+    // HD-2D 氛圍：冷色調、窗光裡的灰塵、四角微暗
+    this.add.rectangle(0, 0, W, H, 0x3a5a8c, 0.06).setOrigin(0).setDepth(40);
+    if (!this.textures.exists('px')) {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xffffff).fillRect(0, 0, 2, 2); g.generateTexture('px', 2, 2); g.destroy();
+    }
+    [[75, 205], [355, 485]].forEach(([x0, x1]) => this.add.particles(0, 0, 'px', {
+      x: { min: x0, max: x1 }, y: { min: 70, max: 170 },
+      lifespan: 6000, frequency: 420, quantity: 1,
+      speedX: { min: -1, max: 3 }, speedY: { min: -3, max: 1 },
+      scale: 0.5, alpha: { start: 0.65, end: 0 }, blendMode: 'ADD',
+    }).setDepth(32));
+    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.8, 0.3);
+
+    this.player = addPlayer(this, W / 2, 206, 'up');
     this.physics.add.collider(this.player, walls);
-    this.physics.add.collider(this.player, [counter, ticket, decoder, ...benches, ...props]);
+    this.physics.add.collider(this.player, solids);
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.wasd = this.input.keyboard!.addKeys('W,A,S,D');
     this.spaceKey = this.input.keyboard!.addKey('SPACE');
     this.dlg = new Dialogue(this);
 
-    this.interactables = [
-      { x: W / 2, y: 122, label: '小記', fn: () => this.clerk() },
-      { x: 56, y: 82, label: '抽號機', fn: () => this.ticketMachine() },
-      { x: W - 56, y: 80, label: '解碼器', fn: () => this.decoder() },
-      { x: W / 2 - 110, y: 184, label: '等候椅', fn: () => this.menu(benchMenu) },
-      { x: W / 2 + 110, y: 184, label: '等候椅', fn: () => this.menu(benchMenu) },
-      { x: 150, y: 40, label: '公告欄', fn: () => this.board() },
-      { x: 330, y: 44, label: '意見箱', fn: () => this.suggestion() },
-      { x: 30, y: 138, label: '販賣機', fn: () => this.menu(vendingMenu) },
-      { x: W - 30, y: 136, label: '大頭貼機', fn: () => this.menu(photoMenu) },
-      { x: 30, y: 232, label: '盆栽', fn: () => this.menu(plantMenu) },
-      { x: W - 30, y: 232, label: '盆栽', fn: () => this.menu(plantMenu) },
-      { x: W / 2, y: H - 22, label: '出口', fn: () => this.menu(doorMenu) },
-      { x: W / 2 + 34, y: 116, label: '垃圾桶', fn: () => this.look((getFlag<number>('ticketAbuse') ?? 0) > 0 ? trashTicket : trashEmpty) },
-    ];
-    this.hintArrow = this.add.text(0, 0, '▾', { fontFamily: '"DotGothic16"', fontSize: '14px', color: '#ffd36b' }).setDepth(20).setVisible(false);
+    this.hintArrow = this.add.text(0, 0, '▾', { fontFamily: '"DotGothic16"', fontSize: '14px', color: '#ffd36b' }).setOrigin(0.5, 1).setDepth(35).setVisible(false);
 
     this.cameras.main.fadeIn(400, 0, 0, 0);
     this.input.on('pointerdown', () => { if (this.dlg.active) this.dlg.tap(); });
@@ -138,7 +159,7 @@ export class Entry extends Phaser.Scene {
   board() {
     return this.guarded(async () => {
       const n = getFlag<number>('boardRead') ?? 0;
-      await this.dlg.run(boardNotices[Math.min(n, boardNotices.length - 1)]);
+      await this.dlg.run([...boardSticker, ...boardNotices[Math.min(n, boardNotices.length - 1)]]);
       if (n < boardNotices.length - 1) setFlag('boardRead', n + 1);
     });
   }
@@ -163,6 +184,9 @@ export class Entry extends Phaser.Scene {
       }
       sfx('confirm');
       markDone('pro.ticket');
+      // 叫號看板跳成 A001，閃幾下
+      this.callNo.setText('A001');
+      this.tweens.add({ targets: this.callNo, alpha: { from: 0.2, to: 1 }, duration: 120, repeat: 4 });
       await this.dlg.run(ticketTake);
     });
   }
@@ -171,10 +195,11 @@ export class Entry extends Phaser.Scene {
     return this.guarded(async () => {
       if (!isDone('pro.ticket')) { await this.pick(clerkNoTicket); return; }
 
-      // 第一次拿號碼牌來：填名字 → 說明 → 說明口令寄存 → 核章
+      // 第一次拿號碼牌來：填名字 →（鬧事大叔）→ 說明 → 說明口令寄存 → 核章
       if (!isDone('pro.stamp')) {
         await this.dlg.run(clerkTicket);
         await this.askName();
+        if (!isDone('pro.brawl')) await this.brawl();
         await this.dlg.run(entryLines);
         setFlag('c0', attitudeMenu.flags[await this.pick(attitudeMenu)]);
         await this.dlg.run(checkinAsk);
@@ -183,7 +208,6 @@ export class Entry extends Phaser.Scene {
         sfx('stamp');
         this.cameras.main.shake(90, 0.004);
         markDone('pro.stamp');
-        this.led.setFillStyle(LED_ON, 0.85);
         await this.dlg.run(checkinStamped);
         return;
       }
@@ -212,6 +236,22 @@ export class Entry extends Phaser.Scene {
         await this.pick(decoderLockedMenu);
         return;
       }
+      // 核章後還要輸入啟用碼（四色財產標籤）才會開機；開機後直接進到貼上寄存內容
+      if (!isDone('pro.unlock')) {
+        await this.dlg.run(decoderNeedCode);
+        const code = await new Promise<string>(res => askCode(decoderCodePrompt, res));
+        if (!code) return;
+        if (!(await check('decoderlock', code))) {
+          sfx('wrong');
+          await this.dlg.run(decoderCodeWrong);
+          await punish();
+          return;
+        }
+        sfx('correct');
+        markDone('pro.unlock');
+        this.led.setFillStyle(LED_ON);
+        await this.dlg.run(decoderUnlocked);
+      }
       await this.dlg.run(decoderOn);
       const v = await askText(decoderPrompt, '寄存內容');
       if (v === null || !v.trim()) { await this.dlg.run(decoderCancel); return; }
@@ -226,6 +266,37 @@ export class Entry extends Phaser.Scene {
       markDone('pro.decoded');
       await this.dlg.run(decoderResult(plain));
     });
+  }
+
+  // 鬧事大叔：從大門衝進來擠到櫃台前 → 對話 → 遭遇閃光 → 對戰（Battle 場景）→ 打贏後他逃出大門
+  private async brawl() {
+    const tween = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) =>
+      new Promise<void>(res => this.tweens.add({ ...cfg, onComplete: () => res() }));
+    const uncle = this.add.image(W / 2, 262, 'uncle').setOrigin(0.5, 1)
+      .setScale((this.textures.get('uncle').customData as any).scale ?? 1);
+    ysort(uncle);
+    sfx('stamp');
+    this.cameras.main.shake(160, 0.006);
+    await tween({ targets: uncle, x: W / 2 + 26, y: 104, duration: 900, ease: 'Sine.inOut', onUpdate: () => ysort(uncle) });
+    await this.dlg.run(brawlIntro);
+
+    // 遭遇：閃三下 → 暗場 → 進入對戰，Entry 暫停等它結束
+    sfx('encounter');
+    for (let i = 0; i < 3; i++) { this.cameras.main.flash(110, 255, 255, 255); await new Promise(r => this.time.delayedCall(180, r)); }
+    this.cameras.main.fadeOut(220, 0, 0, 0);
+    await new Promise(r => this.cameras.main.once('camerafadeoutcomplete', r));
+    await new Promise<void>(res => {
+      this.game.events.once(BATTLE_END, () => res());
+      this.scene.launch('Battle');
+      this.scene.pause();
+    });
+
+    markDone('pro.brawl');
+    playMusic('bureau');
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+    await tween({ targets: uncle, x: W / 2, y: 264, alpha: 0, duration: 700, ease: 'Sine.in', onUpdate: () => ysort(uncle) });
+    uncle.destroy();
+    await this.dlg.run(brawlWin);
   }
 
   // 玩家自己填名字，存進旗標 name，台詞的 {name} 會換成它
@@ -255,7 +326,9 @@ export class Entry extends Phaser.Scene {
   update() {
     movePlayer(this, this.player, this.busy ? 0 : 80);
     const near = nearest(this.player, this.interactables, 26);
-    if (near && !this.dlg.active && !this.busy) this.hintArrow.setVisible(true).setPosition(near.x - 3, near.y - 24);
+    // 箭頭浮在物件頭上，上下輕輕晃
+    if (near && !this.dlg.active && !this.busy)
+      this.hintArrow.setVisible(true).setPosition(near.x, (near.ay ?? near.y - 24) + Math.round(Math.sin(this.time.now / 160)));
     else this.hintArrow.setVisible(false);
 
     if (actionPressed(this)) {

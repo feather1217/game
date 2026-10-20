@@ -6,7 +6,7 @@ import { THEMES, ThemeId, Theme, Track } from '../data/music';
 // - 瀏覽器規定要使用者先互動才能發聲，所以第一次按鍵／點擊前只會記住「想播哪首」。
 // - 靜音狀態存在 localStorage；分頁切到背景時自動暫停。
 
-export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'stamp' | 'spin' | 'pickup' | 'verdict';
+export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'stamp' | 'spin' | 'pickup' | 'verdict' | 'hit' | 'encounter';
 
 const MUTE_KEY = 'retire-bureau:muted';
 const MUSIC_VOL = 0.32;
@@ -199,6 +199,13 @@ export function sfx(name: SfxName) {
         tone(d, 'square', f * 1.5, t + dt, 0.16, 0.08);
       });
       tone(d, 'sawtooth', 98, t + 0.36, 0.5, 0.14, 82);
+      break;
+    case 'hit': // 對戰：打中
+      hit(d, t, 0.5, 0.08, -2500);
+      tone(d, 'square', 330, t, 0.1, 0.16, 110);
+      break;
+    case 'encounter': // 對戰：遭遇（快速上行）
+      [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(d, 'square', f, t + i * 0.045, 0.06, 0.13));
       break;
     case 'pickup': // 拿到道具
       tone(d, 'square', 784, t, 0.06, 0.13);

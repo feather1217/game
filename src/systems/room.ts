@@ -3,21 +3,38 @@ import { W, H, TS } from '../config';
 import { input, isTouch, setPadVisible } from '../ui/controls';
 import { PLAYER_SHEET, Dir, animKey, idleFrame } from '../data/sprites';
 
-// 鋪一個房間，回傳牆壁靜態群組（四周一圈 16px）。
-// 有底圖（data/art.ts 填了 bgKey）就整張鋪上去、牆變成看不見的碰撞框；沒有就用佔位地磚。
-export function makeRoom(scene: Phaser.Scene, cold: boolean, bgKey?: string) {
+// 牆壁碰撞的厚度（遊戲像素）。3/4 俯視的房間後牆比較厚：top＝後牆底的位置
+export interface RoomWalls { top: number; side: number; bottom: number }
+
+// 鋪一個房間，回傳牆壁靜態群組。
+// 有底圖（bgKey）就整張鋪上去（自動縮成 480 寬），牆是看不見的碰撞框，厚度照 walls；
+// 沒有底圖就用佔位地磚＋四周一圈 16px 的牆。
+export function makeRoom(scene: Phaser.Scene, cold: boolean, bgKey?: string, walls: RoomWalls = { top: TS, side: TS, bottom: TS }) {
+  const hasBg = !!bgKey && scene.textures.exists(bgKey);
+  if (hasBg) {
+    scene.add.image(0, 0, bgKey!).setOrigin(0).setScale(W / scene.textures.get(bgKey!).getSourceImage().width);
+    const g = scene.physics.add.staticGroup();
+    const zone = (x: number, y: number, w: number, h: number) => {
+      const z = scene.add.zone(x + w / 2, y + h / 2, w, h);
+      scene.physics.add.existing(z, true);
+      g.add(z);
+    };
+    zone(0, 0, W, walls.top);
+    zone(0, H - walls.bottom, W, walls.bottom);
+    zone(0, 0, walls.side, H);
+    zone(W - walls.side, 0, walls.side, H);
+    return g;
+  }
   const cols = W / TS, rows = H / TS;
   const floorKey = cold ? 'floorcold' : 'floor';
   const wallKey = cold ? 'wallcold' : 'wall';
-  const hasBg = !!bgKey && scene.textures.exists(bgKey);
-  if (hasBg) scene.add.image(0, 0, bgKey!).setOrigin(0);
-  else
+  {
     for (let y = 0; y < rows; y++)
       for (let x = 0; x < cols; x++)
         scene.add.image(x * TS, y * TS, floorKey).setOrigin(0);
-
-  const walls = scene.physics.add.staticGroup();
-  const wall = (x: number, y: number) => walls.create(x, y, wallKey).setVisible(!hasBg);
+  }
+  const g = scene.physics.add.staticGroup();
+  const wall = (x: number, y: number) => g.create(x, y, wallKey);
   for (let x = 0; x < cols; x++) {
     wall(x * TS + TS / 2, TS / 2);
     wall(x * TS + TS / 2, (rows - 1) * TS + TS / 2);
@@ -26,7 +43,28 @@ export function makeRoom(scene: Phaser.Scene, cold: boolean, bgKey?: string) {
     wall(TS / 2, y * TS + TS / 2);
     wall((cols - 1) * TS + TS / 2, y * TS + TS / 2);
   }
-  return walls;
+  return g;
+}
+
+// 前後遮擋：越下面（腳越靠近畫面下緣）的東西畫在越前面。深度落在 10～30，
+// 底圖 0、光暈 5、色調蒙層 40、對話框 50 以上不受影響
+export function ysort(o: Phaser.GameObjects.Components.Depth & { y: number; displayHeight: number; originY: number }) {
+  o.setDepth(10 + ((o.y + o.displayHeight * (1 - o.originY)) / H) * 20);
+}
+
+// 擺一個物件：依貼圖標記的倍率縮放（程式美術與手繪圖都是兩倍精細度 → 0.5）、加上前後遮擋。
+// base＝碰撞框佔圖片下方多少比例（0＝不擋路）。3/4 俯視只擋「腳下那塊」，頭才能蓋到後面的東西
+export function prop(scene: Phaser.Scene, x: number, y: number, key: string, base = 0.6) {
+  const img = scene.add.image(x, y, key);
+  img.setScale((scene.textures.get(key).customData as any).scale ?? 1);
+  ysort(img);
+  let zone: Phaser.GameObjects.Zone | null = null;
+  if (base > 0) {
+    const w = img.displayWidth, h = img.displayHeight * base;
+    zone = scene.add.zone(x, y + img.displayHeight / 2 - h / 2, w, h);
+    scene.physics.add.existing(zone, true);
+  }
+  return { img, zone };
 }
 
 // 角色 sprite：碰撞框只放在腳底，頭可以「蓋到」家具上方，走位比較自然
@@ -34,8 +72,11 @@ export function addPlayer(scene: Phaser.Scene, x: number, y: number, dir: Dir = 
   const s = PLAYER_SHEET;
   const p = scene.physics.add.sprite(x, y, s.key, idleFrame(s, dir));
   p.setScale(s.scale ?? 1); // 碰撞框以原圖像素計算，Arcade 會跟著 scale 一起縮放
+  // 原點放在腳底：呼吸縮放時腳不會動（x, y 仍代表角色中心，這裡換算成腳底）
+  p.setOrigin(0.5, 1);
+  p.y += p.displayHeight / 2;
   p.setCollideWorldBounds(true);
-  const bw = Math.round(s.frameWidth * 0.64), bh = Math.round(s.frameHeight / 3);
+  const bw = Math.round(s.frameWidth * 0.5), bh = Math.round(s.frameHeight / 4);
   p.body.setSize(bw, bh).setOffset((s.frameWidth - bw) / 2, s.frameHeight - bh);
   p.setData('dir', dir);
   return p;
@@ -54,16 +95,36 @@ export function movePlayer(scene: any, p: Phaser.Physics.Arcade.Sprite, speed: n
   }
   const len = Math.hypot(vx, vy) || 1;
   p.setVelocity((vx / len) * speed, (vy / len) * speed);
+  ysort(p);
 
-  // 走路動畫：斜走時以水平方向為主
+  // 走路動畫：斜走時以水平方向為主；站著不動時呼吸（以腳底為支點微微伸縮）
+  const base = PLAYER_SHEET.scale ?? 1;
   if (vx || vy) {
     const dir: Dir = vx ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down');
     p.setData('dir', dir);
     p.anims.play(animKey(PLAYER_SHEET.key, dir), true);
-  } else if (p.anims.isPlaying) {
-    p.anims.stop();
-    p.setFrame(idleFrame(PLAYER_SHEET, p.getData('dir')));
+    p.setScale(base);
+  } else {
+    if (p.anims.isPlaying) {
+      p.anims.stop();
+      p.setFrame(idleFrame(PLAYER_SHEET, p.getData('dir')));
+    }
+    p.setScale(base, base * breath(scene.time.now));
   }
+}
+
+// 呼吸曲線：約 2.6 秒一次，身高最多伸長 2.5%
+const breath = (t: number) => 1 + 0.025 * (0.5 - 0.5 * Math.cos(t / 420));
+
+// NPC 呼吸：把原點移到腳底再循環伸縮（位置不變）
+export function breathe(scene: Phaser.Scene, s: Phaser.GameObjects.Sprite) {
+  const base = s.scaleY;
+  s.y += s.displayHeight * (1 - s.originY);
+  s.setOrigin(0.5, 1);
+  const offset = Math.random() * 3000; // 不同角色錯開，不會同步呼吸
+  const tick = () => s.setScale(s.scaleX, base * breath(scene.time.now + offset));
+  scene.events.on('update', tick);
+  scene.events.once('shutdown', () => scene.events.off('update', tick)); // scene.events 重開場景時不會自己清
 }
 
 // 操作提示：畫面下方小字，玩家第一次走動（或 8 秒後）就淡出；整個遊戲只出現一次，不常駐
@@ -97,12 +158,15 @@ export function actionPressed(scene: any): boolean {
   return pressed;
 }
 
-export interface Interactable { x: number; y: number; label: string; fn: () => void; }
+// x, y＝互動點（腳踩到這附近就能互動）；ay＝提示箭頭的高度（物件頭上），不給就用 y-24
+export interface Interactable { x: number; y: number; label: string; fn: () => void; ay?: number }
 
+// 離腳底最近的互動點（用腳的位置算，角色多高都一樣準）
 export function nearest(p: Phaser.Physics.Arcade.Sprite, list: Interactable[], range: number): Interactable | null {
   let best: Interactable | null = null, bd = range;
+  const fx = p.body!.center.x, fy = p.body!.center.y;
   list.forEach(o => {
-    const d = Phaser.Math.Distance.Between(p.x, p.y, o.x, o.y);
+    const d = Phaser.Math.Distance.Between(fx, fy, o.x, o.y);
     if (d < bd) { bd = d; best = o; }
   });
   return best;

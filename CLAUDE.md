@@ -115,7 +115,11 @@ scripts/hash.mjs      產生答案雜湊
 ## 6. 各節點謎題規格（答案皆為佔位，待替換）
 
 - **序幕・報到**（僅桌機）：入境大廳可自由走動，正中間是小記（櫃台），左上抽號機、右上公用解碼器。
-  抽號碼牌 → 交給小記（填名字、說明口令寄存、核章）→ 解碼器核章後才啟用 →
+  抽號碼牌 → 交給小記填名字 → **鬧事大叔插隊**，寶可夢風回合制對戰（`scenes/Battle.ts`，台詞與數值在
+  story.ts 的 `BATTLE`；耐心歸零跳懲罰轉盤；大叔殘血時出現必殺「打給贊助者」）→ 打贏後小記才繼續
+  （說明口令寄存、核章）→ 解碼器核章後還要輸入**啟用碼**：
+  螢幕顯示綠紅藍黃四色塊，大廳四個物件貼同色財產標籤（公告欄綠、販賣機紅、大頭貼機藍、垃圾桶黃），
+  照顏色順序輸入標籤號碼（佔位 `8310`，數字在 story.ts 的 `STICKER_NO`）→
   F12 → Application → Local Storage 找「退伍輔導局・寄存物」，貼進解碼器得到明文 →
   回小記出示口令。佔位口令「本人自願接受評估」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
   序幕刻意不指向 Wii，Wii 留在第一科。
@@ -235,8 +239,9 @@ scripts/hash.mjs      產生答案雜湊
 - 線條要粗（300×450 畫布外框線 6～8px 以上）、形狀簡單，縮小後細節會消失。
 - 在哪裡開啟：`src/data/sprites.ts`
   - 主角 `PLAYER_SHEET.dirUrls`：畫好一個方向就加一行，例 `down: walk('down')`（自動對應 `-1/-2/-3` 三張）。
-  - 遊戲裡的身高 `height: 24`（遊戲像素，一格地磚＝16），覺得太小就調大，不用重畫。
-  - 小記 `CLERK_SHEET`：加 `dirUrls: { down: 'assets/sprites/clerk-down-1.png' }` 與 `height: 24`。
+  - 遊戲裡的身高 `height: 32`（遊戲像素，一格地磚＝16）。32 和兩倍精細度的場景像素粗細一致。
+  - 小記 `CLERK_SHEET`：加 `dirUrls: { down: 'assets/sprites/clerk-down-1.png' }` 與 `height: 32`。
+    沒給圖時用 `src/art/lobby.ts` 的 `drawClerk` 畫的佔位小記（包頭、眼鏡、背心）。
 - 只畫一張的方向也可以（例 `up: 'assets/sprites/player-up.png'`），走路時改成上下彈跳；還沒畫的方向會先借用已有的圖。
 
 ### 13.2 底圖 `public/assets/bg/`
@@ -246,21 +251,25 @@ scripts/hash.mjs      產生答案雜湊
 | 序幕・入境大廳 | `entry.png` | `bg-entry` |
 | 第一科・家 | `home.png` | `bg-home` |
 
-- 尺寸 **480×270**，四周各留 16px 當牆（角色走不進去）。只畫地板和牆，家具另外畫（13.3）。
-- 在哪裡開啟：`src/data/art.ts` 的 `ART`，例 `'bg-home': 'assets/bg/home.png'`。
+- 尺寸 **960×540**（兩倍精細度，和主角同樣的像素粗細；程式會縮成 480×270 顯示）。
+  大廳是 3/4 俯視：上方 128px 是後牆正面（角色走不上去），左右各 16px、下方 16px 是牆頂。
+  只畫地板、牆、窗戶、地毯這類不擋路的東西，家具另外畫（13.3）。
+- 目前大廳底圖是程式畫的（`src/art/lobby.ts`），可以當構圖參考；放了手繪圖就會取代它。
+- 在哪裡開啟：`src/data/art.ts` 的 `ART`，例 `'bg-entry': 'assets/bg/entry.png'`。
 
 ### 13.3 家具與物件 `public/assets/obj/`
 
-檔名＝設定 key，例 `sofa.png` → `sofa: 'assets/obj/sofa.png'`。括號內是佔位圖尺寸（遊戲像素），可當比例參考。
+檔名＝設定 key，例 `sofa.png` → `sofa: 'assets/obj/sofa.png'`。
+**一律畫兩倍精細度**（顯示時縮成一半）。括號內是建議畫布尺寸，和目前程式美術一樣大。
 
 | 場景 | 檔名 |
 | --- | --- |
-| 大廳 | `counter.png` 櫃台（40×18）、`ticketmachine.png` 抽號機（14×24）、`decoder.png` 解碼器（26×20）、`bench.png` 等候椅（40×10）、`door.png` 出口門（36×16）、`vending.png` 販賣機（22×32）、`board.png` 公告欄（30×18）、`suggestbox.png` 意見箱（16×22）、`plant.png` 盆栽（14×22）、`photobooth.png` 大頭貼機（26×34）、`trash.png` 垃圾桶（10×12）|
-| 家 | `tv.png` 電視（36×26）、`wii.png` Wii（16×12）、`sofa.png` 沙發（52×20）、`shelf.png` 書架（16×26）、`desk.png` 書桌電腦（38×24）、`cabinet.png` 櫃子（20×26）、`fridge.png` 冰箱（20×32）|
+| 大廳 | `counter.png` 一排櫃台（320×100，上半是玻璃隔板、中間開口給小記）、`ticketmachine.png` 抽號機（36×64）、`decoder.png` 解碼器（60×56）、`bench.png` 等候椅（96×28）、`door.png` 出口門（112×24）、`vending.png` 販賣機（48×76）、`board.png` 公告欄（72×44）、`suggestbox.png` 意見箱（32×52）、`plant.png` 盆栽（32×52）、`photobooth.png` 大頭貼機（60×84）、`trash.png` 垃圾桶（22×28）|
+| 家 | `tv.png` 電視、`wii.png` Wii、`sofa.png` 沙發、`shelf.png` 書架、`desk.png` 書桌電腦、`cabinet.png` 櫃子、`fridge.png` 冰箱（家還沒改成兩倍精細度，等重新設計第一科時一起定尺寸）|
 
-- 在哪裡開啟：`src/data/art.ts` 的 `ART`。碰撞框會跟著圖的大小走。
-- ⚠ 目前底圖與物件是**原尺寸顯示**（1 圖片像素＝1 遊戲像素），請照上面尺寸畫。
-  要改用大張手繪（像角色那樣自動縮小）時，請 Claude 幫 `ART` 加上縮放設定。
+- 在哪裡開啟：`src/data/art.ts` 的 `ART`。
+- 碰撞框只佔物件下半部（3/4 俯視，頭可以蓋到後面），位置在 `scenes/Entry.ts` 的 `put()`。
+- 尺寸和建議不同也可以，但擺放位置可能要請 Claude 微調。
 
 ### 13.4 道具圖示 `public/assets/items/`
 

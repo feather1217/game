@@ -9,6 +9,8 @@ export const PUNISHMENTS: Punishment[] = [
   { text: '伏地挺身 10 下' },
   { text: '奶奶動五下' },
   { text: '被毛毛插一下菊花' },
+  { text: '讓毛毛吃一口唧唧' },
+  { text: '這次就先饒過你' },
 ];
 
 // 轉盤扇形顏色，項目比顏色多時會循環使用
