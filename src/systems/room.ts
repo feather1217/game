@@ -60,6 +60,9 @@ export function prop(scene: Phaser.Scene, x: number, y: number, key: string, bas
   ysort(img);
   let zone: Phaser.GameObjects.Zone | null = null;
   if (base > 0) {
+    // 站在地上的物件：腳下一塊淡淡的影子
+    const bottom = y + img.displayHeight / 2;
+    scene.add.ellipse(x, bottom - 1, img.displayWidth * 0.95, Phaser.Math.Clamp(img.displayHeight * 0.18, 4, 9), 0x1b1f29, 0.22).setDepth(6);
     const w = img.displayWidth, h = img.displayHeight * base;
     zone = scene.add.zone(x, y + img.displayHeight / 2 - h / 2, w, h);
     scene.physics.add.existing(zone, true);
@@ -75,6 +78,8 @@ export function addPlayer(scene: Phaser.Scene, x: number, y: number, dir: Dir = 
   // 原點放在腳底：呼吸縮放時腳不會動（x, y 仍代表角色中心，這裡換算成腳底）
   p.setOrigin(0.5, 1);
   p.y += p.displayHeight / 2;
+  // 腳下的影子，跟著角色走（movePlayer 每幀更新位置）
+  p.setData('shadow', scene.add.ellipse(p.x, p.y - 1, p.displayWidth * 0.7, 5, 0x1b1f29, 0.28).setDepth(6));
   p.setCollideWorldBounds(true);
   const bw = Math.round(s.frameWidth * 0.5), bh = Math.round(s.frameHeight / 4);
   p.body.setSize(bw, bh).setOffset((s.frameWidth - bw) / 2, s.frameHeight - bh);
@@ -96,6 +101,7 @@ export function movePlayer(scene: any, p: Phaser.Physics.Arcade.Sprite, speed: n
   const len = Math.hypot(vx, vy) || 1;
   p.setVelocity((vx / len) * speed, (vy / len) * speed);
   ysort(p);
+  (p.getData('shadow') as Phaser.GameObjects.Ellipse | undefined)?.setPosition(p.x, p.y - 1);
 
   // 走路動畫：斜走時以水平方向為主；站著不動時呼吸（以腳底為支點微微伸縮）
   const base = PLAYER_SHEET.scale ?? 1;

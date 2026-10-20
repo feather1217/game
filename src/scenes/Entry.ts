@@ -87,7 +87,7 @@ export class Entry extends Phaser.Scene {
     // 櫃台兩側：抽號機、公用解碼器（螢幕上的燈號：紅＝鎖住、綠＝啟用）
     put(138, 78, 'ticketmachine', 0.5, '抽號機', () => this.ticketMachine());
     const decoder = put(342, 80, 'decoder', 0.5, '解碼器', () => this.decoder());
-    this.led = this.add.rectangle(342, 76, 22, 2, isDone('pro.unlock') ? LED_ON : LED_OFF).setDepth(decoder.depth + 0.01);
+    this.led = this.add.rectangle(342, 75, 22, 2, isDone('pro.unlock') ? LED_ON : LED_OFF).setDepth(decoder.depth + 0.01);
 
     // 牆邊與角落
     put(40, 34, 'board', 0, '公告欄', () => this.board());
