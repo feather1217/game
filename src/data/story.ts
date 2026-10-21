@@ -322,7 +322,7 @@ export const benchMenu: PickMenu = {
 
 // ── 解碼器啟用謎題：四個物件貼著不同顏色的財產標籤，照解碼器螢幕上的顏色順序（綠紅藍黃）輸入 ──
 // TODO 想換啟用碼：改這裡的數字，再跑 npm run hash -- decoderlock <綠紅藍黃四個數字>
-export const STICKER_NO = { green: '8', red: '3', blue: '1', yellow: '0' };
+export const STICKER_NO = { green: '1', red: '1', blue: '2', yellow: '8' };
 
 export const boardSticker: Line[] = [{ text: `〔公告欄右下角貼著一張[綠]綠色[/]的財產標籤：「[綠]No.${STICKER_NO.green}[/]」。〕` }];
 
@@ -543,7 +543,7 @@ export const sofaFind: Line[] = [
 export const sofaAgain: Line[] = [{ text: '〔沙發縫裡只剩零錢。本局不予沒收。〕' }];
 
 // Wii
-export const wiiNoRemote: Line[] = [{ text: '〔Wii 的待機燈亮著。遙控器不在附近。〕' }];
+export const wiiNoRemote: Line[] = [{ text: '〔電視櫃裡的 Wii 待機燈亮著。遙控器不在附近。〕' }];
 export const wiiScreenTitle = 'Wii';
 // 佔位框文字（data/art.ts 的 CLUES.wii 還沒放圖時顯示）
 export const wiiPlaceholder = '【這裡放你畫的 Wii 遊戲畫面】\n圖裡藏四位數熟練度' + (import.meta.env.DEV ? '\n（開發用：0801）' : '');
@@ -566,21 +566,55 @@ export const pcRight: Line[] = [
 ];
 export const pcAgain: Line[] = [{ text: '〔螢幕上寫著：稽核完畢。本機不再受理。〕' }];
 
-// 抽屜（字母鎖，答案在稽核報告頁尾的二進位）
-export const drawerLocked: Line[] = [{ text: '〔櫃子的抽屜上了一個字母鎖。〕' }];
-export const drawerPrompt = '抽屜・字母鎖';
+// 次臥儲物櫃（字母鎖，答案在稽核報告頁尾的二進位）
+export const drawerLocked: Line[] = [{ text: '〔白色鐵架上的一個收納箱，掛著一個字母鎖。〕' }];
+export const drawerPrompt = '儲物櫃・字母鎖';
 export const drawerWrong: Line[] = [{ text: '〔鎖紋風不動。〕' }];
 export const drawerOpen: Line[] = [
-  { text: '〔喀。抽屜裡躺著一捲錄影帶。〕' },
+  { text: '〔喀。收納箱裡躺著一捲錄影帶。〕' },
 ];
-export const drawerAgain: Line[] = [{ text: '〔抽屜空了。〕' }];
+export const drawerAgain: Line[] = [{ text: '〔那個收納箱空了。〕' }];
 
-// 探索用擺設
-export const shelfLook: Line[] = [
-  { text: '〔資管課本、漫畫，還有一本沒拆封的《退伍後的人生規劃》。〕' },
-];
+// 家裡的探索台詞（data/rooms.ts 家具的 act 對到這裡的 key）
 export const fridgeLook: Line[] = [
   { text: '〔冰箱門上貼著一張便條：「【冰箱便條】」〕' }, // TODO 冰箱便條內容（可留一句話給他）
+];
+export const HOME_LOOKS: Record<string, Line[]> = {
+  kitchenCounter: [
+    { text: '〔瓦斯爐和水槽連成一整條流理台，擦得很亮。〕' },
+    { text: '〔水槽裡一個碗都沒有。看得出來最近沒什麼人開伙。〕' },
+  ],
+  fridge: fridgeLook,
+  guitar: [{ text: '〔一把深咖啡色的吉他靠在牆邊，琴弦上積了一點灰。〕' }],
+  guitar2: [{ text: '〔門邊還有一把淺木色的吉他。這個家為什麼有兩把吉他，本局不予置評。〕' }],
+  lowcab: [{ text: '〔沙發旁的灰色櫃子。關得緊緊的。〕' }],
+  table: [{ text: '〔深灰色的桌子，桌面收得很乾淨。乾淨到有點可疑。〕' }],
+  tv: [{ text: '〔電視是關著的。螢幕映出你的臉，看起來有點累。〕' }],
+  hanger: [{ text: '〔門邊的白色晾衣桿上掛著一件迷彩服。退伍了，還捨不得收起來。〕' }],
+  appliances: [{ text: '〔白色的氣炸鍋、電鍋、飲水機排成一排。〕' }],
+  trash: [{ text: '〔灰色垃圾桶。空的，今天的垃圾已經倒過了。〕' }],
+  shoe: [{ text: '〔鞋櫃上放著鑰匙盤。你的軍靴被塞在最裡面。〕' }],
+  bedMaster: [{ text: '〔雙人床。床頭櫃上的手機正在充電。〕' }],
+  chair: [{ text: '〔電腦椅。兩張，一人一張。〕' }],
+  closet: [{ text: '〔衣櫃塞得滿滿的。你的衣服被擠到最旁邊。〕' }],
+  mirror: [{ text: '〔全身鏡。鏡子裡的你，頭髮還是當兵的長度。〕' }],
+  bedSecond: [{ text: '〔灰色格紋床單上躺著一條紅色長抱枕。床尾的小桌上有一盞檯燈。〕' }],
+  dehumid: [{ text: '〔除濕機的水箱已經滿了。〕' }],
+  rack: [{ text: '〔曬衣架上蓋著灰色和條紋的布。〕' }],
+  wardrobeS: [{ text: '〔米白色的開放式衣櫃，左邊有一條紅邊。衣服塞得滿滿的。〕' }],
+  cart: [{ text: '〔推車上擺滿瓶瓶罐罐。你認得的只有洗髮精。〕' }],
+  basin: [{ text: '〔洗手台上放著兩支牙刷。〕' }],
+  toilet: [{ text: '〔馬桶。沒什麼好調查的。……你確定要調查嗎？〕' }],
+  shower: [{ text: '〔洗澡區的置物架。沐浴乳快用完了。〕' }],
+};
+
+// 封條（data/rooms.ts 門的 seal）。{label} 會換成「第一科」之類，{door} 換成門的名稱
+export const sealLook: Line[] = [
+  { text: '〔{door}貼著退伍輔導局的封條：「本區域依規定暫停開放，{label}合格後解封。」〕' },
+];
+export const doorSealLook: Line[] = [
+  { text: '〔大門貼著封條：「受評人於評估期間不得外出，{label}合格後解封。」〕' },
+  { who: PLAYER, text: '……這是我家耶。' },
 ];
 
 // ── 書桌電腦：SQL 謎題 ──
@@ -635,7 +669,7 @@ export const shelfWrong = '查無此結果。本局已記錄在案。';
 // ── 收假記憶 + 選擇 1 ──
 
 export const memoryIntro: Line[] = [
-  { text: '〔你把錄影帶塞進電視底下的錄放影機。雜訊閃了幾下。〕' },
+  { text: '〔你把錄影帶塞進客廳那台老錄放影機。雜訊閃了幾下。〕' },
   { who: '小記（畫外）', text: '本局調閱到一段影像紀錄，請受評人確認。' },
 ];
 

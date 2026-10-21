@@ -3,7 +3,7 @@
 // 比對前會去頭尾空白、轉小寫、移除所有空白，所以「Abc 12」「abc12」都算對。
 
 export const ANSWER_HASHES = {
-  decoderlock: '822a537de80e2d74608c955835a0ec597ce5e3bd35eaeab451babf1355c05a50', // 解碼器啟用碼：8310（綠紅藍黃財產標籤，見 story.ts 的 STICKER_NO）
+  decoderlock: 'c0df01c542394434801c18129a790b49df43307ba248c346557496e0f947b348', // 解碼器啟用碼：1128（綠紅藍黃財產標籤，見 story.ts 的 STICKER_NO）
   checkin:'f7fb828cf685291cb69ef0897e4c8f726b35cbc0bf60e3e98b2f4d3f49ed3ea8', // 序幕報到口令（Local Storage 寄存物解碼後的明文）
   wii: '83be0cc17a527647afef508d64e8e91eba9ad3e72e97f8f5b8e67c7905cecd1e',     // TODO【熟練度】目前是佔位 0801
   shelf: 'c16df8d70b284ea8f2ad5f6d8e1f2c04f30f25fcb5525884609397100c30400f',   // 書桌電腦 SQL 稽核。TODO【暱稱】目前是佔位字串「【暱稱】」，要和 story.ts 的 SHELF_NICKNAME 一起換

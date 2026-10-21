@@ -73,7 +73,7 @@ scripts/hash.mjs      產生答案雜湊
 - 新場景放 `src/scenes/`，在 `main.ts` 的 `scene` 陣列註冊。
 - 保持 TypeScript 可通過 `npm run build`（內含 `tsc --noEmit`）。
 - 美術替換：在 `data/art.ts` 的 `ART` 填「key → 圖檔路徑」（圖放 `public/assets/`），Boot 會載入並跳過該佔位圖。
-  底圖 key 為 `bg-<場景>`（480×270，四周 16px 當牆），`makeRoom(scene, cold, 'bg-xxx')` 有圖就鋪底圖。
+  底圖 key 為 `bg-<場景>`（兩倍精細度）。大廳用 `makeRoom()`；家用 `data/rooms.ts` 的房間設定＋`art/home.ts`。
   新增物件時，佔位圖用 `mk()` 畫並在 art.ts 註解列出 key。
 - 道具：`data/items.ts` 定義，場景用 `Inventory`（`gain` / `use` / `inspect`），右上角道具欄可點開查看。
 - 跳圖／看道具用 `ui/viewer.ts` 的 `showViewer()`。
@@ -119,16 +119,20 @@ scripts/hash.mjs      產生答案雜湊
   story.ts 的 `BATTLE`；耐心歸零跳懲罰轉盤；大叔殘血時出現必殺「打給贊助者」）→ 打贏後小記才繼續
   （說明口令寄存、核章）→ 解碼器核章後還要輸入**啟用碼**：
   螢幕顯示綠紅藍黃四色塊，大廳四個物件貼同色財產標籤（公告欄綠、販賣機紅、大頭貼機藍、垃圾桶黃），
-  照顏色順序輸入標籤號碼（佔位 `8310`，數字在 story.ts 的 `STICKER_NO`）→
+  照顏色順序輸入標籤號碼（目前 `1128`，數字在 story.ts 的 `STICKER_NO`）→
   F12 → Application → Local Storage 找「退伍輔導局・寄存物」，貼進解碼器得到明文 →
   回小記出示口令。佔位口令「本人自願接受評估」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
   序幕刻意不指向 Wii，Wii 留在第一科。
-- **第一科**（已實作，一環扣一環，道具串接，不給導覽與提示）
-  - 沙發縫 → 遙控器（沒遙控器 Wii 不能用）。
-  - Wii：跳出她畫的遊戲畫面（`data/art.ts` 的 `CLUES.wii`），找四位數熟練度，佔位 `0801` → 退出磁片。
-  - 書桌電腦（要磁片）：SQL 終端機，不給 schema，`LEFT JOIN` 找整年沒 commit 的人 → 【暱稱】→ 印出稽核報告。
-  - 櫃子抽屜：字母鎖，答案是稽核報告頁尾的二進位（佔位 `HOME`）→ 錄影帶。
-  - 錄影帶 → 收假記憶 + 選擇 1（見第 9 節）。書架、冰箱是探索用擺設。
+- **家＝主場景**（照擁有者的手繪格局圖；一個房間一個畫面，走到門口淡出、從下一個房間對應的門走出來）：
+  房間在 `data/rooms.ts`（客廳＋廚房、走廊、主臥、次臥、廁所；牆、門、封條、窗戶、地毯、家具與互動），
+  底圖與牆壁碰撞照設定自動產生（`art/home.ts`），所在房間存在旗標 `homeRoom`。
+  未解鎖的門貼封條（`exits[].seal`＝需要的完成節點）：大門 ch1、後陽台 ch2（廚房走道上方）、落地窗／前陽台 ch3。之後各科的外出從家裡出發。
+- **第一科**（已實作，一環扣一環，道具串接，跨房間，不給導覽與提示）
+  - 客廳沙發 → 遙控器（沒遙控器 Wii 不能用）。
+  - 客廳電視旁的 Wii：跳出她畫的遊戲畫面（`data/art.ts` 的 `CLUES.wii`），找四位數熟練度，佔位 `0801` → 退出磁片。
+  - 主臥雙人電腦桌（要磁片）：SQL 終端機，不給 schema，`LEFT JOIN` 找整年沒 commit 的人 → 【暱稱】→ 印出稽核報告。
+  - 次臥儲物櫃：字母鎖，答案是稽核報告頁尾的二進位（佔位 `HOME`）→ 錄影帶。
+  - 錄影帶 → 收假記憶 + 選擇 1（見第 9 節）。其他家具是探索用擺設（台詞在 story.ts 的 `HOME_LOOKS`）。
 - **答錯一律跳懲罰轉盤**（`ui/punishWheel.ts` 的 `punish()`），項目在 `data/punishments.ts`。
   新謎題答錯時：`sfx('wrong')` → 一句短台詞 → `await punish()`。不要另外寫漸進提示。
 - **第二科（手機）**：
@@ -249,7 +253,7 @@ scripts/hash.mjs      產生答案雜湊
 | 場景 | 檔名 | 設定 key |
 | --- | --- | --- |
 | 序幕・入境大廳 | `entry.png` | `bg-entry` |
-| 第一科・家 | `home.png` | `bg-home` |
+| 家・各房間 | `room-living.png` 客廳（618×540）、`room-hall.png` 走廊（334×212）、`room-master.png` 主臥（452×420）、`room-second.png` 次臥（308×392）、`room-bath.png` 廁所（258×338）——都是房間尺寸的兩倍（照手繪圖、1 公尺＝40 遊戲像素換算），格局要和 data/rooms.ts 一致 | `bg-room-living` 等 |
 
 - 尺寸 **960×540**（兩倍精細度，和主角同樣的像素粗細；程式會縮成 480×270 顯示）。
   大廳是 3/4 俯視：上方 128px 是後牆正面（角色走不上去），左右各 16px、下方 16px 是牆頂。
@@ -265,7 +269,11 @@ scripts/hash.mjs      產生答案雜湊
 | 場景 | 檔名 |
 | --- | --- |
 | 大廳 | `counter.png` 一排櫃台（320×100，上半是玻璃隔板、中間開口給小記）、`ticketmachine.png` 抽號機（36×64）、`decoder.png` 解碼器（60×56）、`bench.png` 等候椅（96×28）、`door.png` 出口門（112×24）、`vending.png` 販賣機（48×76）、`board.png` 公告欄（72×44）、`suggestbox.png` 意見箱（32×52）、`plant.png` 盆栽（32×52）、`photobooth.png` 大頭貼機（60×84）、`trash.png` 垃圾桶（22×28）|
-| 家 | `tv.png` 電視、`wii.png` Wii、`sofa.png` 沙發、`shelf.png` 書架、`desk.png` 書桌電腦、`cabinet.png` 櫃子、`fridge.png` 冰箱（家還沒改成兩倍精細度，等重新設計第一科時一起定尺寸）|
+| 客廳＋廚房 | `kitchenCounter.png` 白色流理臺・瓦斯爐＋水槽（76×298）、`fridge.png` 灰色冰箱（76×68）、`guitarDark.png` 深咖啡吉他（28×56）、`guitarLight.png` 淺木色吉他（28×56）、`sofaSide.png` 灰色沙發・靠隔牆面向右（54×154）、`lowcab.png` 沙發旁灰櫃（54×42）、`table.png` 深灰桌子（70×154）、`tvSide.png` 電視＋電視櫃（黑鐵框灰褐木紋，含 Wii、手把；70×154）、`appliances.png` 淺木矮櫃＋白色氣炸鍋／電鍋／飲水機（164×64）、`hometrash.png` 灰色垃圾桶（28×42）、`shoecab.png` 淺木色鞋櫃（28×88）、`frontdoor.png` 大門（68×24）、`dryrod.png` 白色晾衣桿（28×56）|
+| 主臥 | `bedDouble.png` 雙人床＋床頭櫃（136×236）、`deskDual.png` 雙人電腦桌（160×52）、`chair.png` 電腦椅（40×40）、`wardrobe.png` 衣櫃（64×180）、`mirror.png` 全身鏡（28×52）|
+| 次臥 | `storage.png` 白鐵架＋白色收納箱・有字母鎖（54×154）、`bedBig.png` 大床・深灰床頭在右＋灰格紋＋紅色長抱枕＋床尾小桌（180×150）、`dehumid.png` 白色除濕機（40×36）、`rack.png` 蓋著布的曬衣架（90×28）、`wardrobeS.png` 米白開放式衣櫃・紅邊（52×84）。臉形地墊、冷氣、斑馬簾窗戶畫在底圖裡|
+| 廁所 | `cart.png` 推車（96×36）、`basin.png` 洗手台（42×48）、`toilet.png` 馬桶（40×40）、`showerrack.png` 洗澡區置物架（14×36）|
+| 共用 | `seal.png` 封條（104×48）、`homeplant.png` 盆栽（32×52）|
 
 - 在哪裡開啟：`src/data/art.ts` 的 `ART`。
 - 碰撞框只佔物件下半部（3/4 俯視，頭可以蓋到後面），位置在 `scenes/Entry.ts` 的 `put()`。

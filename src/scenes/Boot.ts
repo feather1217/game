@@ -5,6 +5,7 @@ import { CHAR_SHEETS, CharSheet, DIRS, Dir, animKey } from '../data/sprites';
 import { ART, ART_SCALE } from '../data/art';
 import { ZOOM } from '../systems/display';
 import { LOBBY_ART, drawClerk } from '../art/lobby';
+import { HOME_ART } from '../art/home';
 
 // 沒給圖時用程式美術畫的角色：key → [寬, 高, 畫法]（兩倍精細度）
 const DRAWN_CHARS: Record<string, [number, number, (c: CanvasRenderingContext2D) => void]> = {
@@ -57,45 +58,14 @@ export class Boot extends Phaser.Scene {
     mk('floorcold', TS, TS, g => { g.fillStyle(0x23262f).fillRect(0, 0, TS, TS); g.fillStyle(0x2b2f3a).fillRect(0, 0, TS, 1); });
     mk('wall', TS, TS, g => { g.fillStyle(0x4a3b33).fillRect(0, 0, TS, TS); g.fillStyle(0x5a4940).fillRect(0, 0, TS, 3); });
     mk('wallcold', TS, TS, g => { g.fillStyle(0x31353f).fillRect(0, 0, TS, TS); g.fillStyle(0x3b404c).fillRect(0, 0, TS, 3); });
-    mk('wii', 16, 12, g => { g.fillStyle(0xf2f4f8).fillRect(0, 0, 16, 12); g.fillStyle(0x9fb7d8).fillRect(6, 0, 2, 12); g.fillStyle(0x7fd4ff).fillRect(1, 9, 3, 1); });
-    mk('shelf', 16, 26, g => {
-      g.fillStyle(0x6b4a2f).fillRect(0, 0, 16, 26); g.fillStyle(0x3c2a1a).fillRect(0, 8, 16, 2); g.fillStyle(0x3c2a1a).fillRect(0, 17, 16, 2);
-      g.fillStyle(0xcc5b5b).fillRect(2, 1, 3, 6); g.fillStyle(0x5ba9cc).fillRect(6, 1, 3, 6); g.fillStyle(0xc9b85b).fillRect(10, 2, 3, 5);
-      g.fillStyle(0x7bbd7b).fillRect(3, 10, 4, 6); g.fillStyle(0xb57bbd).fillRect(9, 10, 3, 6);
-    });
-    // 大廳：兩倍精細度的程式美術（src/art/lobby.ts），顯示時縮成 0.5；有手繪圖就跳過
-    Object.entries(LOBBY_ART).forEach(([key, a]) => {
+    // 大廳與家：兩倍精細度的程式美術（src/art/lobby.ts、src/art/home.ts），顯示時縮成 0.5；有手繪圖就跳過
+    [LOBBY_ART, HOME_ART].forEach(set => Object.entries(set).forEach(([key, a]) => {
       if (this.textures.exists(key)) return;
       const t = this.textures.createCanvas(key, a.w, a.h)!;
       a.draw(t.getContext());
       t.refresh();
       (t.customData as any).scale = ART_SCALE;
-    });
-    // 家：電視、沙發、書桌電腦、櫃子（抽屜）、冰箱
-    mk('tv', 36, 26, g => {
-      g.fillStyle(0x2b2522).fillRect(0, 18, 36, 8); g.fillStyle(0x161619).fillRect(2, 0, 32, 18);
-      g.fillStyle(0x24324a).fillRect(4, 2, 28, 14); g.fillStyle(0x3a4d6b).fillRect(5, 3, 8, 2);
-    });
-    mk('sofa', 52, 20, g => {
-      g.fillStyle(0x6b3f3a).fillRect(0, 0, 52, 20); g.fillStyle(0x7d4b45).fillRect(4, 2, 44, 8);
-      g.fillStyle(0x5a3430).fillRect(0, 0, 5, 20); g.fillStyle(0x5a3430).fillRect(47, 0, 5, 20);
-      g.fillStyle(0x4a2b28).fillRect(5, 10, 42, 1);
-    });
-    mk('desk', 38, 24, g => {
-      g.fillStyle(0x5a4030).fillRect(0, 10, 38, 14); g.fillStyle(0x6b4d3a).fillRect(0, 10, 38, 3);
-      g.fillStyle(0x1b1d24).fillRect(10, 0, 18, 11); g.fillStyle(0x2f5f4a).fillRect(12, 2, 14, 7);
-      g.fillStyle(0xd8d8d0).fillRect(30, 6, 6, 5);
-    });
-    mk('cabinet', 20, 26, g => {
-      g.fillStyle(0x6b4a2f).fillRect(0, 0, 20, 26); g.fillStyle(0x7d5a3c).fillRect(0, 0, 20, 3);
-      g.fillStyle(0x4a321f).fillRect(2, 6, 16, 1); g.fillStyle(0x4a321f).fillRect(2, 15, 16, 1);
-      g.fillStyle(0xc9b85b).fillRect(8, 9, 4, 3); g.fillStyle(0xc9b85b).fillRect(9, 19, 2, 2);
-    });
-    mk('fridge', 20, 32, g => {
-      g.fillStyle(0xd8dde4).fillRect(0, 0, 20, 32); g.fillStyle(0xb8bec8).fillRect(0, 11, 20, 1);
-      g.fillStyle(0x9aa1ad).fillRect(16, 4, 2, 5); g.fillStyle(0x9aa1ad).fillRect(16, 15, 2, 8);
-      g.fillStyle(0xffe08a).fillRect(4, 16, 6, 6);
-    });
+    }));
     // 道具圖示 12×12
     mk('item-remote', 12, 12, g => { g.fillStyle(0xf2f4f8).fillRect(4, 0, 4, 12); g.fillStyle(0x7fd4ff).fillRect(5, 2, 2, 2); g.fillStyle(0x9fb7d8).fillRect(5, 6, 2, 1); });
     mk('item-disk', 12, 12, g => { g.fillStyle(0x2f3a52).fillRect(0, 0, 12, 12); g.fillStyle(0xc0c6d0).fillRect(3, 0, 6, 4); g.fillStyle(0xf3f0e6).fillRect(2, 6, 8, 5); });
@@ -103,8 +73,10 @@ export class Boot extends Phaser.Scene {
     mk('item-tape', 12, 12, g => { g.fillStyle(0x1c1f27).fillRect(0, 2, 12, 8); g.fillStyle(0xf3f0e6).fillRect(2, 3, 8, 2); g.fillStyle(0x5a6070).fillRect(3, 6, 2, 2); g.fillStyle(0x5a6070).fillRect(7, 6, 2, 2); });
     mk('glow', 20, 20, g => { g.fillStyle(0xffe08a, 0.25).fillCircle(10, 10, 10); g.fillStyle(0xffe08a, 0.35).fillCircle(10, 10, 6); });
 
-    // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）
-    this.scene.start(getCheckpoint() ?? 'Entry');
+    // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）。
+    // 開發模式（npm run dev）可以用 ?scene=Home 直接跳到某個場景；正式版沒有這個捷徑
+    const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
+    this.scene.start(forced && this.scene.get(forced) ? forced : getCheckpoint() ?? 'Entry');
   }
 
   // 做法 A：前後左右各給圖 → 組成跟做法 B 一樣排版的 sprite sheet（每列 4 格）。

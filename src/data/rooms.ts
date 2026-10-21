@@ -1,0 +1,151 @@
+// 家裡的每個房間（一個房間＝一個畫面，走到門口切換）。照擁有者的手繪格局圖畫的。
+// 座標都是「遊戲像素」（一格地磚＝16，一個畫面 480×270）。房間比畫面小會置中顯示。
+//
+// 3/4 俯視：上牆看得到牆面（face＝牆面高度，放窗戶與門），左右下牆只看得到牆頂。
+// exits＝牆上的門：side 是哪面牆，from～to 是沿著那面牆的位置；
+//   target 走過去會到哪個房間的哪扇門；seal 有填就貼封條，要等那個進度完成才打開。
+// props＝家具：key 是貼圖（art/home.ts），base＝碰撞佔圖片下方多少比例（0＝不擋路），
+//   act＝互動：'sofa' 'wii' 'pc' 'storage' 是第一科謎題，其他字串對應 story.ts 的 HOME_LOOKS 台詞。
+
+export type Floor = 'wood' | 'woodLight' | 'woodDark' | 'woodGray' | 'tile' | 'stone' | 'bath' | 'bathDark';
+export type Side = 'n' | 's' | 'e' | 'w';
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface Gap { from: number; to: number }
+export interface HWall { y: number; x1: number; x2: number; face: number; gaps?: Gap[]; outer?: boolean }
+export interface VWall { x: number; y1: number; y2: number; gaps?: Gap[]; outer?: boolean }
+export interface Exit {
+  id: string; side: Side; from: number; to: number;
+  target?: { room: string; exit: string };
+  seal?: string;
+  kind?: 'door' | 'glass' | 'metal' | 'front' | 'open';  // metal＝深灰色金屬玻璃門（後陽台）
+  label?: string;
+}
+export interface PropDef { key: string; x: number; y: number; base?: number; act?: string }
+export interface RoomDef {
+  id: string; name: string; w: number; h: number;
+  face: number;                 // 上牆牆面高度
+  floor: Floor;
+  floors?: (Rect & { floor: Floor })[];  // 局部不同地板
+  hwalls?: HWall[]; vwalls?: VWall[];    // 內牆
+  windows?: { x: number; w: number; style?: 'curtain' | 'zebra' }[]; // 上牆的窗戶（zebra＝灰色斑馬簾、深咖啡窗框）
+  wallDecor?: { kind: 'ac'; x: number; w: number }[];            // 牆上的東西：分離式冷氣
+  wallTone?: 'white' | 'cream';                                   // 牆面顏色（預設白）
+  sideWindows?: { side: 'w' | 'e'; from: number; to: number }[]; // 左右牆的窗戶
+  frames?: { x: number; w: number }[];   // 牆上相框
+  wallStyle?: 'paper' | 'tile';          // 牆面：壁紙（預設）或磁磚（浴室）
+  rugs?: (Rect & { color: 'warm' | 'blue' | 'cream' | 'face' })[];  // face＝次臥的臉形造型地墊
+  exits: Exit[];
+  props: PropDef[];
+  spawn: { x: number; y: number };       // 沒有指定門時的出生點（腳底）
+}
+
+export const WALL_T = 4;   // 內牆牆頂半厚
+export const OUTER_T = 8;  // 外牆牆頂半厚
+export const CAP_H = 6;    // 橫牆牆頂高度
+
+// 尺寸照擁有者的手繪格局圖換算：每張圖用家具的實際尺寸推比例尺（床、馬桶、走廊寬），
+// 再統一用「1 公尺＝40 遊戲像素」換成座標。房間比畫面小會置中顯示（周圍是暗色）。
+// 地板範圍：左右各 16、上方 8＋face、下方 14 是牆。
+export const ROOMS: Record<string, RoomDef> = {
+  // ── 客廳＋廚房（照擁有者的俯視配置圖）──
+  //    廚房：左牆一整條白色流理臺（上瓦斯爐、下水槽、水龍頭靠牆），下方隔一段是冰箱；
+  //          流理臺和隔牆之間是走道，走道上方是後陽台的門。隔牆中下段有開口通客廳。
+  //    客廳：上牆整面落地窗（前陽台）；吉他、沙發（靠隔牆）、沙發旁櫃子、桌子、電視＋電視櫃（靠右牆）；
+  //          右牆往走廊；下牆從左到右：電器矮櫃（氣炸鍋、電鍋、飲水機）、垃圾桶、鞋櫃、大門；右下角吉他、晾衣桿。
+  living: {
+    id: 'living', name: '客廳', w: 309, h: 270, face: 52, floor: 'woodGray',
+    vwalls: [{ x: 108, y1: 8, y2: 262, gaps: [{ from: 183, to: 214 }] }],
+    exits: [
+      { id: 'backBalcony', side: 'n', from: 66, to: 98, kind: 'metal', seal: 'ch2', label: '後陽台' },
+      { id: 'frontBalcony', side: 'n', from: 116, to: 286, kind: 'glass', seal: 'ch3', label: '落地窗' },
+      { id: 'toHall', side: 'e', from: 168, to: 196, target: { room: 'hall', exit: 'toLiving' } },
+      { id: 'front', side: 's', from: 232, to: 266, kind: 'front', seal: 'ch1', label: '大門' },
+    ],
+    props: [
+      // 廚房
+      { key: 'kitchenCounter', x: 35, y: 135, base: 0.9, act: 'kitchenCounter' },
+      { key: 'fridge', x: 35, y: 239, base: 0.7, act: 'fridge' },
+      // 客廳
+      { key: 'guitarDark', x: 124, y: 64, base: 0.3, act: 'guitar' },
+      { key: 'sofaSide', x: 124, y: 115, base: 0.85, act: 'sofa' },
+      { key: 'lowcab', x: 124, y: 172, base: 0.7, act: 'lowcab' },
+      { key: 'table', x: 179, y: 115, base: 0.85, act: 'table' },
+      { key: 'tvSide', x: 275, y: 115, base: 0.85, act: 'wii' },  // 電視＋電視櫃，Wii 在電視正下方的櫃子裡
+      { key: 'appliances', x: 152, y: 240, base: 0.6, act: 'appliances' },
+      { key: 'hometrash', x: 203, y: 245, base: 0.6, act: 'trash' },
+      { key: 'shoecab', x: 221, y: 234, base: 0.7, act: 'shoe' },
+      { key: 'frontdoor', x: 249, y: 266, base: 0 },
+      { key: 'guitarLight', x: 280, y: 212, base: 0.3, act: 'guitar2' },
+      { key: 'dryrod', x: 280, y: 236, base: 0.3, act: 'hanger' },
+    ],
+    spawn: { x: 249, y: 250 },
+  },
+
+  // ── 走廊（約 3.4×1.0 m）：左通客廳、上通次臥、右通主臥、下通廁所 ──
+  hall: {
+    id: 'hall', name: '走廊', w: 167, h: 106, face: 44, floor: 'woodGray',
+    frames: [{ x: 80, w: 16 }, { x: 104, w: 12 }],
+    exits: [
+      { id: 'toLiving', side: 'w', from: 62, to: 90, target: { room: 'living', exit: 'toHall' } },
+      { id: 'toSecond', side: 'n', from: 29, to: 57, kind: 'door', target: { room: 'second', exit: 'toHall' } },
+      { id: 'toMaster', side: 'e', from: 60, to: 88, target: { room: 'master', exit: 'toHall' } },
+      { id: 'toBath', side: 's', from: 108, to: 132, target: { room: 'bath', exit: 'toHall' } },
+    ],
+    props: [],
+    spawn: { x: 84, y: 82 },
+  },
+
+  // ── 主臥（約 4.8×3.4 m）：左大床（上方床頭櫃）、床的左邊是窗戶、上方雙人電腦桌、
+  //    右上衣櫃、右下全身鏡，門在下方 ──
+  master: {
+    id: 'master', name: '主臥', w: 226, h: 210, face: 52, floor: 'woodGray',
+    sideWindows: [{ side: 'w', from: 90, to: 160 }],
+    exits: [{ id: 'toHall', side: 's', from: 147, to: 175, target: { room: 'hall', exit: 'toMaster' } }],
+    props: [
+      { key: 'bedDouble', x: 58, y: 127, base: 0.85, act: 'bedMaster' },
+      { key: 'deskDual', x: 134, y: 73, base: 0.6, act: 'pc' },
+      { key: 'chair', x: 116, y: 108, base: 0.5, act: 'chair' },
+      { key: 'chair', x: 154, y: 108, base: 0.5, act: 'chair' },
+      { key: 'wardrobe', x: 193, y: 105, base: 0.85, act: 'closet' },
+      { key: 'mirror', x: 196, y: 176, base: 0.4, act: 'mirror' },
+    ],
+    spawn: { x: 161, y: 190 },
+  },
+
+  // ── 次臥（約 3.0×3.0 m，照擁有者的照片）：米白牆；上牆有分離式冷氣、灰色斑馬簾的窗戶；
+  //    左上白色鐵架儲物櫃（字母鎖）、右上大床（深灰床頭在右、灰格紋床單）、左下白色除濕機、
+  //    中間臉形造型地墊、下方蓋著布的曬衣架、右下米白開放式衣櫃，門在左下 ──
+  second: {
+    id: 'second', name: '次臥', w: 154, h: 196, face: 52, floor: 'woodGray', wallTone: 'cream',
+    windows: [{ x: 58, w: 46, style: 'zebra' }],
+    wallDecor: [{ kind: 'ac', x: 28, w: 34 }],
+    rugs: [{ x: 61, y: 137, w: 42, h: 22, color: 'face' }],
+    exits: [{ id: 'toHall', side: 's', from: 29, to: 53, target: { room: 'hall', exit: 'toSecond' } }],
+    props: [
+      { key: 'storage', x: 30, y: 98, base: 0.9, act: 'storage' },
+      { key: 'bedBig', x: 93, y: 98, base: 0.9, act: 'bedSecond' },
+      { key: 'dehumid', x: 31, y: 150, base: 0.5, act: 'dehumid' },
+      { key: 'rack', x: 86, y: 175, base: 0.4, act: 'rack' },
+      { key: 'wardrobeS', x: 125, y: 160, base: 0.8, act: 'wardrobeS' },
+    ],
+    spawn: { x: 41, y: 176 },
+  },
+
+  // ── 廁所（約 2.4×2.4 m）：左上推車、右上洗手台、右側馬桶，隔牆下方是洗澡區，門在左牆 ──
+  bath: {
+    id: 'bath', name: '廁所', w: 129, h: 169, face: 52, floor: 'bath', wallStyle: 'tile',
+    floors: [{ x: 0, y: 122, w: 129, h: 47, floor: 'bathDark' }],
+    hwalls: [{ y: 122, x1: 8, x2: 121, face: 8, gaps: [{ from: 33, to: 62 }] }],
+    exits: [{ id: 'toHall', side: 'w', from: 78, to: 105, target: { room: 'hall', exit: 'toBath' } }],
+    props: [
+      { key: 'cart', x: 44, y: 70, base: 0.6, act: 'cart' },
+      { key: 'basin', x: 98, y: 76, base: 0.6, act: 'basin' },
+      { key: 'toilet', x: 99, y: 110, base: 0.6, act: 'toilet' },
+      { key: 'showerrack', x: 106, y: 140, base: 0.5, act: 'shower' },
+    ],
+    spawn: { x: 30, y: 100 },
+  },
+};
+
+// 封條：完成節點 → 顯示的科目
+export const SEAL_LABEL: Record<string, string> = { ch1: '第一科', ch2: '第二科', ch3: '第三科', ch4: '第四科' };

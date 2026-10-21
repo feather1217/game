@@ -46,10 +46,10 @@ export function makeRoom(scene: Phaser.Scene, cold: boolean, bgKey?: string, wal
   return g;
 }
 
-// 前後遮擋：越下面（腳越靠近畫面下緣）的東西畫在越前面。深度落在 10～30，
+// 前後遮擋：越下面（腳越靠近畫面下緣）的東西畫在越前面。深度落在 10～30（地圖高度 1000 以內），
 // 底圖 0、光暈 5、色調蒙層 40、對話框 50 以上不受影響
 export function ysort(o: Phaser.GameObjects.Components.Depth & { y: number; displayHeight: number; originY: number }) {
-  o.setDepth(10 + ((o.y + o.displayHeight * (1 - o.originY)) / H) * 20);
+  o.setDepth(10 + ((o.y + o.displayHeight * (1 - o.originY)) / 1000) * 20);
 }
 
 // 擺一個物件：依貼圖標記的倍率縮放（程式美術與手繪圖都是兩倍精細度 → 0.5）、加上前後遮擋。
@@ -140,7 +140,7 @@ export function controlsHint(scene: Phaser.Scene, p: Phaser.Physics.Arcade.Sprit
   controlsHintShown = true;
   const msg = isTouch ? '左下方向鍵移動　·　走到發光處按 A 互動' : '方向鍵／WASD 移動　·　走到發光處按空白鍵互動';
   const t = scene.add.text(W / 2, H - 26, msg, { fontFamily: '"Noto Sans TC"', fontSize: '10px', color: '#cfd3e0', backgroundColor: '#0b0c11cc', padding: { x: 8, y: 4 } })
-    .setOrigin(0.5).setDepth(45).setAlpha(0);
+    .setOrigin(0.5).setDepth(45).setAlpha(0).setScrollFactor(0);
   scene.tweens.add({ targets: t, alpha: 1, duration: 300 });
   const sx = p.x, sy = p.y;
   let gone = false;

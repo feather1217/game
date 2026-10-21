@@ -4,12 +4,12 @@
 // 只用整數座標的 fillRect，不用漸層與反鋸齒，維持像素感。
 // 要換成手繪圖：在 data/art.ts 的 ART 填同一個 key，這裡就不會畫。
 
-type C = CanvasRenderingContext2D;
+export type C = CanvasRenderingContext2D;
 
 export interface ArtDef { w: number; h: number; draw: (c: C) => void }
 
 // ── 調色盤（冷白藍公家機關）──
-const P = {
+export const P = {
   ink: '#1b1f29', line: '#2b3140',
   wallHi: '#e6eaf0', wall: '#d3d9e2', wallLo: '#bcc4cf', ceil: '#9aa3b2',
   wain: '#7f8ca3', wainLo: '#68758c', trim: '#4a5468', base: '#363d4f',
@@ -25,20 +25,20 @@ const P = {
   leaf: '#4f9a5c', leafHi: '#6fbf7a', leafLo: '#2f6a3c', pot: '#b5643c', potLo: '#8a4528',
 };
 
-const r = (c: C, x: number, y: number, w: number, h: number, col: string) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+export const r = (c: C, x: number, y: number, w: number, h: number, col: string) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
 // 棋盤格點描（像素風的半透明）
-function dither(c: C, x0: number, y0: number, w: number, h: number, col: string, inside: (x: number, y: number) => boolean = () => true, phase = 0) {
+export function dither(c: C, x0: number, y0: number, w: number, h: number, col: string, inside: (x: number, y: number) => boolean = () => true, phase = 0) {
   c.fillStyle = col;
   for (let y = y0; y < y0 + h; y++)
     for (let x = x0; x < x0 + w; x++)
       if (((x + y + phase) & 1) === 0 && inside(x, y)) c.fillRect(x, y, 1, 1);
 }
-function text(c: C, s: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = 'center') {
+export function text(c: C, s: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = 'center') {
   c.font = `${size}px "DotGothic16"`; c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle';
   c.fillText(s, x, y);
 }
 // 有描邊的方塊（物件外框）
-function box(c: C, x: number, y: number, w: number, h: number, fill: string, hi?: string, lo?: string) {
+export function box(c: C, x: number, y: number, w: number, h: number, fill: string, hi?: string, lo?: string) {
   r(c, x, y, w, h, P.ink);
   r(c, x + 1, y + 1, w - 2, h - 2, fill);
   if (hi) { r(c, x + 1, y + 1, w - 2, 2, hi); r(c, x + 1, y + 1, 2, h - 2, hi); }
@@ -51,7 +51,7 @@ function sticker(c: C, x: number, y: number, col: string) {
 }
 
 // 固定亂數（每次畫出來都一樣）
-function rng(seed: number) { return () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
+export function rng(seed: number) { return () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
 
 // 世界座標 → 底圖座標（×2）。版面要和 scenes/Entry.ts 的物件位置對得上
 export const WALL_BOTTOM = 64;   // 後牆底（遊戲座標），往下是地板
@@ -270,7 +270,7 @@ function drawBackground(c: C) {
 // 每個物件：1px 黑描邊、左上亮面、右下暗面，加上小細節。尺寸不要改（Entry.ts 的擺放與碰撞照這個算）
 
 // 方塊三色立體（亮面／本色／暗面），不含描邊
-function bevel(c: C, x: number, y: number, w: number, h: number, base: string, hi: string, lo: string) {
+export function bevel(c: C, x: number, y: number, w: number, h: number, base: string, hi: string, lo: string) {
   r(c, x, y, w, h, base);
   r(c, x, y, w, 1, hi); r(c, x, y, 1, h, hi);
   r(c, x, y + h - 1, w, 1, lo); r(c, x + w - 1, y, 1, h, lo);
@@ -479,7 +479,7 @@ function drawSuggestBox(c: C) {
   r(c, 5, 46, 22, 6, P.ink); r(c, 6, 47, 20, 4, P.steel); r(c, 6, 47, 20, 1, '#8a90a3');
 }
 
-function drawPlant(c: C) {
+export function drawPlant(c: C) {
   const blob = (cx: number, cy: number, rad: number, col: string) => {
     for (let y = -rad; y <= rad; y++)
       for (let x = -rad; x <= rad; x++)

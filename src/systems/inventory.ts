@@ -19,8 +19,8 @@ export class Inventory {
     this.slots = [];
     [...listItems()].reverse().forEach((id, i) => {
       const x = W - 14 - i * 17, y = 8;
-      const frame = this.s.add.rectangle(x, y, 15, 15, 0x0b0c11, 0.7).setStrokeStyle(1, 0x5a6070).setDepth(42);
-      const icon = this.s.add.image(x, y, 'item-' + id).setDepth(43)
+      const frame = this.s.add.rectangle(x, y, 15, 15, 0x0b0c11, 0.7).setStrokeStyle(1, 0x5a6070).setDepth(42).setScrollFactor(0);
+      const icon = this.s.add.image(x, y, 'item-' + id).setDepth(43).setScrollFactor(0)
         .setInteractive({ useHandCursor: true })
         .on('pointerdown', (_p: unknown, _x: unknown, _y: unknown, e: Phaser.Types.Input.EventData) => {
           e.stopPropagation();
@@ -37,7 +37,7 @@ export class Inventory {
     sfx('pickup');
     const t = this.s.add.text(W / 2, 30, '獲得　' + ITEMS[id].name, {
       fontFamily: '"DotGothic16"', fontSize: '11px', color: '#ffe08a', backgroundColor: '#0b0c11dd', padding: { x: 10, y: 4 },
-    }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    }).setOrigin(0.5).setDepth(60).setAlpha(0).setScrollFactor(0);
     this.s.tweens.add({ targets: t, alpha: 1, y: 26, duration: 250, hold: 1300, yoyo: true, onComplete: () => t.destroy() });
   }
 
