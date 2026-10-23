@@ -10,7 +10,7 @@ const VFACE = 10; // 直牆在門口露出的「牆端面」高度（遊戲像�
 
 const H = {
   face: '#f4f4f0', faceHi: '#ffffff', faceLo: '#dcdcd6', stripe: '#efefea', base: '#d0cfc8', baseHi: '#e6e5df',
-  tile: '#e8eef2', tileLo: '#cdd8e0', tileHi: '#f6f9fb',
+  tile: '#e2e0dc', tileLo: '#c8c5c0', tileHi: '#eeece8',   // 廁所淺灰大片磁磚（照片）
   cap: '#5a4a3c', capHi: '#76624f', capLo: '#3e3329',
   shadow: 'rgba(70,40,20,0.5)', sun: 'rgba(255,196,130,0.42)', sunSoft: 'rgba(255,196,130,0.2)',
 };
@@ -25,8 +25,8 @@ const FLOORS: Record<Floor, { tones: string[]; seam: string; grain?: string; hi?
   woodGray: { tones: ['#bdb9b2', '#b6b2ab', '#c3bfb8', '#b1ada6'], seam: '#9a968f', grain: '#aeaaa3', hi: '#cecac3' },
   tile: { tones: ['#ece6d8', '#ddd5c4'], seam: '#c8bfab', hi: '#f6f1e6', tile: 32 },
   stone: { tones: ['#aaa59c', '#9e998f', '#a5a096'], seam: '#86817a', hi: '#b8b3aa', tile: 24 },
-  bath: { tones: ['#e4ecf0', '#d6e2e8'], seam: '#b8c8d2', hi: '#f2f7f9', tile: 20 },
-  bathDark: { tones: ['#a8bccb', '#9cb2c2'], seam: '#7e96a8', hi: '#bccdd9', tile: 16 },
+  bath: { tones: ['#b6b4b0', '#adaba7', '#b2b0ac'], seam: '#8e8c88', hi: '#c2c0bc', tile: 24 },    // 灰色地磚（照片）
+  bathDark: { tones: ['#d8d6d2', '#cfccc8'], seam: '#a8a5a0', hi: '#e4e2de', tile: 16 },           // 淋浴間淺色小方磚
 };
 
 // ════════ 房間幾何（底圖與碰撞共用）════════
@@ -104,6 +104,12 @@ function drawFloor(c: C, x: number, y: number, w: number, h: number, kind: Floor
           const gy = ty + 4 + Math.floor(rand() * (row - 8)), gx = tx + 4 + Math.floor(rand() * Math.max(1, len - 24));
           r(c, gx, gy, 8 + Math.floor(rand() * 14), 1, f.grain!);
         }
+        // 偶爾一個木節、木條兩端稍微暗一點
+        if (rand() < 0.2) {
+          const kx = tx + 10 + Math.floor(rand() * Math.max(1, len - 24)), ky = ty + 6 + Math.floor(rand() * (row - 12));
+          r(c, kx, ky, 5, 2, f.seam); r(c, kx + 1, ky - 1, 3, 1, f.grain!); r(c, kx + 1, ky + 2, 3, 1, f.grain!);
+        }
+        r(c, tx + 1, ty + 2, 1, row - 3, f.hi!); r(c, tx + len - 2, ty + 2, 1, row - 3, f.grain!);
         r(c, tx, ty, 1, row, f.seam);
         tx += len;
       }
@@ -137,9 +143,15 @@ function drawFaceRug(c: C, X: number, Y: number, Wd: number, Hd: number) {
   r(c, R(cx - 3), R(cy + 1), 6, 1, '#3a2a20'); r(c, R(cx - 3), R(cy - 1), 1, 2, '#3a2a20'); r(c, R(cx + 2), R(cy - 1), 1, 2, '#3a2a20');
 }
 
-function drawRug(c: C, x: number, y: number, w: number, h: number, color: 'warm' | 'blue' | 'cream' | 'face') {
+function drawRug(c: C, x: number, y: number, w: number, h: number, color: 'warm' | 'blue' | 'cream' | 'face' | 'gray') {
   const X = x * S, Y = y * S, Wd = w * S, Hd = h * S;
   if (color === 'face') { drawFaceRug(c, X, Y, Wd, Hd); return; }
+  if (color === 'gray') { // 灰色毛絨腳踏墊
+    r(c, X + 1, Y, Wd - 2, Hd, '#5e6064'); r(c, X, Y + 1, Wd, Hd - 2, '#5e6064');
+    r(c, X + 1, Y + 1, Wd - 2, Hd - 2, '#7a7c80');
+    for (let i = 0; i < Wd * Hd / 6; i++) { const px = (i * 37) % (Wd - 4), py = (i * 53) % (Hd - 4); r(c, X + 2 + px, Y + 2 + py, 1, 1, i % 3 ? '#8c8e92' : '#6c6e72'); }
+    return;
+  }
   const [base, border, pat] = color === 'warm' ? ['#a8473a', '#e0b45a', '#c86a50']
     : color === 'blue' ? ['#3a5a8c', '#e8dcc0', '#5a7ab0'] : ['#e8dcc0', '#c8a878', '#d8c8a8'];
   for (let i = 3; i < Wd - 3; i += 4) { r(c, X + i, Y - 3, 1, 3, '#efe2c8'); r(c, X + i, Y + Hd, 1, 3, '#efe2c8'); }
@@ -160,6 +172,20 @@ function sunsetSky(c: C, x0: number, y0: number, w: number, h: number, sun: bool
   if (sun) for (let yy = -7; yy <= 7; yy++) for (let xx = -7; xx <= 7; xx++) if (xx * xx + yy * yy <= 49) r(c, x0 + w - 20 + xx, y0 + h * 0.62 + yy, 1, 1, '#fff1c8');
   for (let x = x0; x < x0 + w; x += 14) r(c, x, y0 + h * 0.68 - (x % 3) * 2, Math.min(10, x0 + w - x), h * 0.32 + (x % 3) * 2, '#a8708a');
   r(c, x0 + 6, y0 + h * 0.22, 16, 4, '#ffe0b8');
+}
+
+// 玻璃隔間（淋浴間）：透明玻璃看得到後面的地板，上下銀色鋁條、兩端立柱、斜斜的反光
+function drawGlassWall(c: C, w: HWall) {
+  segments(w.x1, w.x2, w.gaps).forEach(([a, b]) => {
+    const X = a * S, Wd2 = (b - a) * S, top = (w.y - CAP_H) * S, bottom = (w.y + w.face) * S, h = bottom - top;
+    r(c, X, top, Wd2, h, 'rgba(214,234,242,0.45)');
+    r(c, X, top, Wd2, 3, '#8e949a'); r(c, X, top + 1, Wd2, 1, '#e4e8ec');
+    r(c, X, bottom - 3, Wd2, 3, '#8e949a');
+    r(c, X, top, 2, h, '#8e949a'); r(c, X + Wd2 - 2, top, 2, h, '#8e949a');
+    for (let x = X + 8; x < X + Wd2 - 12; x += 26) for (let i = 0; i < Math.min(8, h - 6); i++) r(c, x + i, bottom - 4 - i, 2, 1, 'rgba(255,255,255,0.7)');
+  });
+  // 隔間門口兩側的門框
+  (w.gaps ?? []).forEach(g => [g.from * S, g.to * S - 2].forEach(x => r(c, x, (w.y - CAP_H) * S, 2, (CAP_H + w.face) * S, '#8e949a')));
 }
 
 function drawRoomBackground(c: C, d: RoomDef) {
@@ -193,9 +219,17 @@ function drawRoomBackground(c: C, d: RoomDef) {
     dither(c, x0, floorTop, x1 - x0 + 120, 180, H.sun, inside(0), 1);
   });
 
+  // 房間四周暗一點（離窗戶和燈遠的地方），讓畫面有景深
+  const VIG = 'rgba(50,32,20,0.08)';
+  for (let i = 0; i < 36; i++) if (i < 10 || (i < 20 && i % 2 === 0) || i % 4 === 0) {
+    dither(c, 16 * S + i, 0, 1, Hd, VIG, undefined, i);
+    dither(c, Wd - 16 * S - 1 - i, 0, 1, Hd, VIG, undefined, i + 1);
+    dither(c, 0, Hd - 16 * S - 1 - i, Wd, 1, VIG, undefined, i);
+  }
+
   // 牆面下方、牆邊的陰影
   walls.h.forEach(w => {
-    if (w.face === 0) return;
+    if (w.face === 0 || w.glass) return;
     segments(w.x1, w.x2, w.gaps).forEach(([a, b]) => {
       const y = (w.y + w.face) * S;
       for (let i = 0; i < 12; i++) if (i < 4 || (i < 8 && i % 2 === 0) || i % 4 === 0) dither(c, a * S, y + i, (b - a) * S, 1, H.shadow, undefined, i);
@@ -213,20 +247,27 @@ function drawRoomBackground(c: C, d: RoomDef) {
 
   // 橫牆：牆面（壁紙直紋或磁磚、踢腳板）＋牆頂
   walls.h.forEach(w => {
+    if (w.glass) { drawGlassWall(c, w); return; }
     segments(w.x1, w.x2, w.gaps).forEach(([a, b]) => {
       const X = a * S, Wd2 = (b - a) * S;
       if (w.face > 0) {
         const fy = w.y * S, fh = w.face * S;
         if (tiled) {
           r(c, X, fy, Wd2, fh, H.tile);
-          for (let ty = fy; ty < fy + fh; ty += 16) r(c, X, ty, Wd2, 1, H.tileLo);
-          for (let tx = X - (X % 16); tx < X + Wd2; tx += 16) if (tx >= X) r(c, tx, fy, 1, fh, H.tileLo);
+          for (let ty = fy; ty < fy + fh; ty += 24) r(c, X, ty, Wd2, 1, H.tileLo);   // 橫向長方形大磁磚
+          for (let tx = X - (X % 48); tx < X + Wd2; tx += 48) if (tx >= X) r(c, tx, fy, 1, fh, H.tileLo);
           r(c, X, fy + fh - 4, Wd2, 4, H.tileLo);
         } else {
           r(c, X, fy, Wd2, fh, F.face);
           for (let x = X - (X % 16); x < X + Wd2; x += 16) r(c, Math.max(X, x), fy + 4, Math.min(8, X + Wd2 - Math.max(X, x)), fh - 14, F.stripe);
           r(c, X, fy, Wd2, 3, F.faceLo); r(c, X, fy + 3, Wd2, 1, F.faceHi);
-          r(c, X, fy + fh - 8, Wd2, 8, F.base); r(c, X, fy + fh - 8, Wd2, 1, F.baseHi);
+          // 天花板投下的淡影、牆角的陰影
+          for (let i = 0; i < 14; i++) if (i < 4 || (i < 9 && i % 2 === 0) || i % 4 === 0) dither(c, X, fy + 4 + i, Wd2, 1, 'rgba(110,90,70,0.16)', undefined, i);
+          if (w.outer) for (let i = 0; i < 10; i++) if (i < 4 || i % 2 === 0) {
+            dither(c, X + i, fy, 1, fh - 8, 'rgba(110,90,70,0.16)', undefined, i);
+            dither(c, X + Wd2 - 1 - i, fy, 1, fh - 8, 'rgba(110,90,70,0.16)', undefined, i + 1);
+          }
+          r(c, X, fy + fh - 8, Wd2, 8, F.base); r(c, X, fy + fh - 8, Wd2, 1, F.baseHi); r(c, X, fy + fh - 1, Wd2, 1, F.faceLo);
         }
       }
       const cy = (w.y - CAP_H) * S, ch = w.outer && w.face === 0 ? Hd - cy : CAP_H * S;
@@ -321,19 +362,35 @@ function drawRoomBackground(c: C, d: RoomDef) {
   (d.sideWindows ?? []).forEach(win => {
     const west = win.side === 'w';
     const x0 = west ? 0 : (d.w - 16) * S, y0 = win.from * S, h = (win.to - win.from) * S, w = 16 * S;
-    // 地上的光：往房間裡延伸、越遠越往下偏
+    // 窗框的直條（每隔一段一根），地上的光會被它切成一格一格
+    const mulls: number[] = [];
+    for (let m = y0 + R(h / 3); m < y0 + h - 20; m += R(h / 3)) mulls.push(m);
+    // 地上的光：往房間裡延伸、越遠越往下偏、邊緣比較淡
     const fx0 = west ? 16 * S : (d.w - 16) * S;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 130; i++) {
       const x = west ? fx0 + i : fx0 - 1 - i, shift = Math.round(i * 0.45);
-      dither(c, x, y0 + shift, 1, h, i < 90 ? H.sun : H.sunSoft, undefined, i);
+      const lit = (_x: number, y: number) => !mulls.some(m => y - shift >= m - 1 && y - shift < m + 4);
+      dither(c, x, y0 + shift + 4, 1, h - 8, i < 95 ? H.sun : H.sunSoft, lit, i);
+      dither(c, x, y0 + shift, 1, 4, H.sunSoft, undefined, i); dither(c, x, y0 + shift + h - 4, 1, 4, H.sunSoft, undefined, i);
     }
+    // 北牆靠窗那一側被照得暖一點
+    if (west) for (let i = 0; i < 90; i++) if (i < 30 || i % (1 + (i >> 4)) === 0) dither(c, 16 * S + i, (north.y + 4) * S, 1, (north.face - 12) * S, 'rgba(255,200,140,0.14)', undefined, i);
     r(c, x0, y0, w, h, P.ink);
-    r(c, x0 + 2, y0 + 2, w - 4, h - 4, '#e8e8e2');
-    ['#ffcf8a', '#ffb36b', '#ff9a7a', '#e88a9a'].forEach((col, i) => r(c, x0 + 6, y0 + 6 + i * ((h - 12) / 4), w - 12, (h - 12) / 4 + 1, col));
-    r(c, x0 + 6, y0 + h / 2 - 1, w - 12, 3, '#e8e8e2');
-    for (let i = 0; i < 10; i++) r(c, x0 + 8 + i, y0 + 24 - i, 1, 1, 'rgba(255,255,255,0.55)');
-    // 窗簾收在兩端
-    r(c, x0 + 4, y0 - 4, w - 8, 6, '#c8a070'); r(c, x0 + 4, y0 + h - 2, w - 8, 6, '#c8a070');
+    r(c, x0 + 2, y0 + 2, w - 4, h - 4, '#3e2a1e');                               // 深咖啡窗框（照片）
+    // 窗外：夕陽漸層、一朵雲、遠處的房子剪影
+    const sky = ['#ffd89a', '#ffc47e', '#ffb06c', '#ff9c74', '#f08a86', '#d888a0'];
+    sky.forEach((col, i) => r(c, x0 + 6, y0 + 6 + R(i * (h - 12) / sky.length), w - 12, R((h - 12) / sky.length) + 1, col));
+    r(c, x0 + 12, y0 + 30, 8, 10, '#ffe8c8'); r(c, x0 + 14, y0 + 26, 6, 18, '#fff0d8');
+    for (let y = y0 + 8; y < y0 + h - 10; y += 14) r(c, x0 + 6, y, 4 + ((y >> 3) % 3) * 2, 10, '#8a5a78');
+    mulls.forEach(m => { r(c, x0 + 4, m, w - 8, 4, '#3e2a1e'); r(c, x0 + 4, m, w - 8, 1, '#5a4030'); });
+    r(c, x0 + w - 6, y0 + 4, 3, h - 8, '#e8dcc8');                                // 窗台
+    for (let i = 0; i < 14; i++) { r(c, x0 + 8 + (i % 8), y0 + 50 + i, 1, 1, 'rgba(255,255,255,0.6)'); r(c, x0 + 10 + (i % 6), y0 + h - 60 + i, 1, 1, 'rgba(255,255,255,0.45)'); }
+    // 窗簾收在兩端（有皺褶）
+    const cur = win.curtain === 'blue' ? CURTAIN : { base: '#c8a070', lo: '#a88050' };
+    [y0 - 6, y0 + h - 12].forEach(cy => {
+      r(c, x0 + 2, cy, w - 4, 18, P.ink); r(c, x0 + 3, cy + 1, w - 6, 16, cur.base);
+      for (let k = cy + 3; k < cy + 16; k += 4) r(c, x0 + 3, k, w - 6, 1, cur.lo);
+    });
   });
 
   // 分離式冷氣（白色，掛在上牆高處）
@@ -345,6 +402,27 @@ function drawRoomBackground(c: C, d: RoomDef) {
     for (let x = x0 + 5; x < x0 + w - 5; x += 3) r(c, x, y0 + h - 6, 1, 2, '#9aa1ad');
     [w - 14, w - 10].forEach(dx => r(c, x0 + dx, y0 + 6, 2, 2, '#7fb8f0'));       // 藍色指示燈
     dither(c, x0 + 2, y0 + h, w - 4, 3, 'rgba(60,50,40,0.35)');
+  });
+
+  // 螢幕燈照在牆上的暖光、插座、電燈開關
+  const faceBottom = (north.y + d.face) * S;
+  (d.wallDecor ?? []).forEach(dc => {
+    const x0 = dc.x * S, w = dc.w * S;
+    if (dc.kind === 'glow') {
+      const cx = x0 + w / 2, cy = faceBottom - 20, rx = w / 2, ry = 34;
+      for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+        const k = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+        if (k <= 1 && cy + y < faceBottom - 8) dither(c, cx + x, cy + y, 1, 1, k < 0.4 ? 'rgba(255,236,190,0.55)' : 'rgba(255,236,190,0.3)', undefined, (x + y) & 1);
+      }
+    } else if (dc.kind === 'outlet') {
+      const y0 = faceBottom - 26;
+      r(c, x0, y0, w, 14, F.faceLo); r(c, x0 + 1, y0 + 1, w - 2, 12, '#fbfaf6');
+      r(c, x0 + 3, y0 + 4, 2, 2, '#6a6660'); r(c, x0 + w - 5, y0 + 4, 2, 2, '#6a6660'); r(c, x0 + R(w / 2) - 1, y0 + 8, 2, 2, '#6a6660');
+    } else if (dc.kind === 'switch') {
+      const y0 = faceBottom - 64;
+      r(c, x0, y0, w, 20, F.faceLo); r(c, x0 + 1, y0 + 1, w - 2, 18, '#fbfaf6');
+      r(c, x0 + 3, y0 + 4, w - 6, 5, '#e4e2dc'); r(c, x0 + 3, y0 + 11, w - 6, 5, '#e4e2dc'); r(c, x0 + 3, y0 + 8, w - 6, 1, '#c8c4bc');
+    }
   });
 
   // 灰色斑馬簾窗戶（深咖啡窗框，照片）：放在冷氣下方
@@ -660,74 +738,168 @@ const frontDoor = (w: number, h: number) => (c: C) => { // 大門（下牆）
   r(c, R(w / 2) - 4, 6, 8, 3, P.ink); r(c, R(w / 2) - 3, 7, 6, 1, '#cfd6e0');
 };
 
-const bedDouble = (w: number, h: number) => (c: C) => { // 主臥雙人床（上方是床頭櫃）
-  const hb = R(h * 0.15);
-  block(c, 0, 0, w, hb, WOOD);                                               // 床頭櫃
-  r(c, 1, 1, w - 2, 5, WOOD.top);
-  [R(w / 3), R(w * 2 / 3)].forEach(x => r(c, x, 7, 1, hb - 9, WOOD.lo));
-  r(c, 10, 8, 16, 16, P.ink); r(c, 11, 9, 14, 9, '#f3dca8'); r(c, 16, 18, 4, 5, '#8a8f9c');          // 檯燈
-  r(c, R(w / 2) - 5, 12, 10, 12, P.ink); r(c, R(w / 2) - 4, 13, 8, 10, '#2b2f3a'); r(c, R(w / 2) - 2, 15, 4, 5, '#5fd38a'); // 充電中的手機
-  r(c, w - 34, 12, 24, 9, P.ink); r(c, w - 33, 13, 22, 3, '#5a8ac8'); r(c, w - 33, 16, 22, 4, '#c84a4a'); // 書
-  r(c, 4, hb - 2, w - 8, h - hb + 2, P.ink);
-  r(c, 6, hb, w - 12, h - hb - 2, '#f3ead8');
-  const pw = R((w - 30) / 2);                                                 // 兩個枕頭
-  [[12, hb + 8], [w - 12 - pw, hb + 8]].forEach(([x, y]) => {
-    r(c, x, y, pw, 30, P.ink); r(c, x + 1, y + 1, pw - 2, 28, '#ffffff'); r(c, x + 1, y + 24, pw - 2, 5, '#d8d0c0'); r(c, x + 4, y + 4, 14, 2, '#f8f4ea');
+// ── 主臥（照擁有者的照片）──
+// 雙人床：灰色軟墊床頭＋上方深色置物平台（球形小燈、擴香、面紙）、淺藍白被子、灰白條紋枕頭、白色熊娃娃
+const bedDouble = (w: number, h: number) => (c: C) => {
+  const shelfH = 12, hbH = 22;
+  // 床頭上方的置物平台（深色）
+  r(c, 0, 0, w, shelfH, P.ink); r(c, 1, 1, w - 2, shelfH - 2, '#3a3634'); r(c, 1, 1, w - 2, 2, '#4e4a46');
+  disc(c, 14, 6, 4, P.ink); disc(c, 14, 6, 3, '#f4f2ec'); r(c, 13, 4, 2, 1, '#ffffff');               // 球形小燈
+  r(c, 28, 3, 6, 6, P.ink); r(c, 29, 4, 4, 4, '#e8e4dc'); [29, 31, 33].forEach(x => r(c, x, 0, 1, 4, '#5a4a3a')); // 擴香
+  r(c, 42, 3, 14, 6, P.ink); r(c, 43, 4, 12, 4, '#f4f4f0'); r(c, 47, 3, 4, 2, '#ffffff');           // 面紙
+  r(c, w - 30, 3, 6, 6, P.ink); r(c, w - 29, 4, 4, 4, '#f0ece4');                                    // 小瓶罐
+  r(c, w - 52, 3, 8, 6, P.ink); r(c, w - 51, 4, 6, 4, '#1e2228'); r(c, w - 50, 5, 2, 1, '#5fd38a');   // 充電中的手機
+  for (let x = w - 44; x < w - 32; x++) r(c, x, 8 + R(Math.sin(x / 2)), 1, 1, '#f4f4f0');            // 充電線
+  r(c, 66, 3, 10, 6, P.ink); r(c, 67, 4, 8, 4, '#d8c8a8'); r(c, 67, 4, 8, 1, '#e8dcc4');              // 書
+  // 灰色軟墊床頭（有車縫格線）
+  r(c, 0, shelfH, w, hbH, P.ink); r(c, 1, shelfH + 1, w - 2, hbH - 2, '#8e9196'); r(c, 1, shelfH + 1, w - 2, 2, '#a4a7ac');
+  for (let x = R(w / 4); x < w - 4; x += R(w / 4)) r(c, x, shelfH + 2, 1, hbH - 4, '#7a7d82');
+  // 床墊
+  const my = shelfH + hbH;
+  r(c, 4, my - 1, w - 8, h - my - 2, P.ink); r(c, 5, my, w - 10, h - my - 4, '#eef2f4');
+  // 兩個灰白條紋枕頭
+  const pw = R((w - 26) / 2);
+  [[10, my + 4], [w - 10 - pw, my + 4]].forEach(([x, y]) => {
+    r(c, x, y, pw, 28, P.ink); r(c, x + 1, y + 1, pw - 2, 26, '#e4e8ec');
+    for (let yy = y + 4; yy < y + 26; yy += 5) r(c, x + 2, yy, pw - 4, 2, '#c4ccd4');
+    r(c, x + 1, y + 23, pw - 2, 4, '#d0d6dc');
   });
-  const qy = hb + 48;                                                         // 棉被（暖色格紋）
-  r(c, 6, qy, w - 12, h - qy - 6, P.ink);
-  bevel(c, 7, qy + 1, w - 14, h - qy - 8, '#d89a6a', '#ecb488', '#b07a4a');
-  for (let y = qy + 14; y < h - 10; y += 18) r(c, 8, y, w - 16, 2, '#c88a5a');
-  for (let x = 24; x < w - 10; x += 24) r(c, x, qy + 2, 2, h - qy - 10, '#c88a5a');
-  r(c, 7, qy + 1, w - 14, 10, '#f3ead8'); r(c, 7, qy + 10, w - 14, 2, '#d8d0c0');
-  r(c, 6, h - 6, w - 12, 6, WOOD.lo);
+  // 白色熊娃娃（靠右邊枕頭）
+  const bx = w - 26, by = my + 30;
+  disc(c, bx, by, 9, P.ink); disc(c, bx, by, 8, '#f4f2ec');
+  disc(c, bx - 7, by - 7, 4, P.ink); disc(c, bx + 7, by - 7, 4, P.ink); disc(c, bx - 7, by - 7, 3, '#f4f2ec'); disc(c, bx + 7, by - 7, 3, '#f4f2ec');
+  r(c, bx - 3, by - 1, 2, 2, '#3a2a20'); r(c, bx + 2, by - 1, 2, 2, '#3a2a20'); r(c, bx - 1, by + 2, 2, 2, '#3a2a20');
+  // 淺藍白被子（淡淡的花紋，有點隨意地鋪著）
+  const qy = my + 40;
+  r(c, 5, qy, w - 10, h - qy - 6, P.ink);
+  bevel(c, 6, qy + 1, w - 12, h - qy - 8, '#e4ecf0', '#f4f8fa', '#c8d4dc');
+  for (let x = 14; x < w - 12; x += 16) for (let y = qy + 10; y < h - 12; y += 16) { r(c, x, y, 3, 3, '#c8d8e4'); r(c, x + 7, y + 7, 2, 2, '#d4e0ea'); }
+  for (let i = 0; i < 30; i++) r(c, 20 + i, qy + 6 + R(Math.sin(i / 5) * 3), 1, 1, '#c8d4dc');   // 被子的皺褶
+  r(c, 6, qy + 1, w - 12, 8, '#f4f8fa'); r(c, 6, qy + 8, w - 12, 2, '#d4dee6');
+  // 被子右下角掀開一角，露出床單
+  for (let i = 0; i < 18; i++) r(c, w - 7 - i, h - 8 - 18 + i, i + 1, 1, '#eef2f4');
+  for (let i = 0; i < 18; i++) r(c, w - 7 - i, h - 8 - 18 + i, 1, 1, '#b8c4cc');
+  // 被子垂到床兩側的邊
+  r(c, 4, qy + 4, 2, h - qy - 12, '#c8d4dc'); r(c, w - 6, qy + 4, 2, h - qy - 30, '#c8d4dc');
+  r(c, 4, h - 6, w - 8, 6, '#3a3634');                                                               // 深色床架
 };
 
-const deskDual = (w: number, h: number) => (c: C) => { // 主臥雙人電腦桌：兩台螢幕、兩組鍵盤滑鼠，左邊多一台平板
-  const top = R(h * 0.36);
-  block(c, 0, top, w, h - top, WOOD);
-  r(c, 1, top + 1, w - 2, 5, WOOD.top);
-  r(c, R(w / 2), top + 2, 1, h - top - 4, WOOD.lo);
-  for (let i = 0; i < 12; i++) r(c, 6 + i, top + 12 - i, 9, 2, i === 0 || i === 11 ? P.ink : '#2a3a5a');   // 平板
-  const mw = R(w * 0.28);
-  ([[R(w * 0.27) - R(mw / 2), '#1a2a22', '#5fd38a'], [R(w * 0.73) - R(mw / 2), '#1a2238', '#7fb0ff']] as [number, string, string][]).forEach(([x, bg, fg]) => {
-    r(c, x, 0, mw, top + 4, P.ink); r(c, x + 2, 2, mw - 4, top - 2, bg);
-    for (let y = 5; y < top - 1; y += 3) r(c, x + 5, y, 6 + ((y * 13 + x) % Math.max(8, mw - 16)), 1, fg);
-    r(c, x + R(mw / 2) - 4, top + 4, 8, 3, P.ink);
+// 白色長方形電腦桌（四支桌腳）：左邊白色螢幕＋筆電＋白鍵盤，右邊兩台黑螢幕＋螢幕燈＋彩色鍵盤＋粉紅手把
+const deskDual = (w: number, h: number) => (c: C) => {
+  const top = R(h * 0.3), WH = '#f2f2f0', WL = '#d8d8d4';
+  // 長方形桌面＋前緣側板，下面四支桌腳（後面兩支被桌面擋住一半，顏色暗一點）
+  const front = h - 12;
+  [[4, '#b8b8b4'], [w - 8, '#b8b8b4']].forEach(([x, col]) => { r(c, x as number, front - 2, 4, h - front + 2, P.ink); r(c, (x as number) + 1, front - 2, 2, h - front + 1, col as string); });
+  [[10, WL], [w - 14, WL]].forEach(([x, col]) => { r(c, x as number, front, 4, h - front, P.ink); r(c, (x as number) + 1, front, 2, h - front - 1, col as string); });
+  r(c, 0, top, w, front - top, P.ink);
+  r(c, 1, top + 1, w - 2, front - top - 5, WH); r(c, 1, top + 1, w - 2, 2, '#ffffff');
+  r(c, 1, front - 4, w - 2, 3, WL);                                                                          // 桌面前緣
+  // 左邊：筆電（斜放）＋白色螢幕（在螢幕架上）＋白鍵盤＋滑鼠
+  r(c, 6, top - 10, 22, 14, P.ink); r(c, 7, top - 9, 20, 10, '#2a3a2a'); r(c, 8, top - 8, 18, 6, '#5a8a5a'); r(c, 7, top + 1, 20, 3, '#3a3c44');
+  const lm = 34;
+  r(c, lm, 0, 40, top + 2, P.ink); r(c, lm + 1, 1, 38, top, WH);
+  // 白色螢幕的畫面：淺藍桌布、一個視窗、下方工作列
+  r(c, lm + 3, 3, 34, top - 6, '#a8c8e0'); r(c, lm + 3, 3, 34, 3, '#c8dcec');
+  r(c, lm + 8, 5, 18, 6, '#f8f8f6'); r(c, lm + 8, 5, 18, 1, '#6a8ab0'); r(c, lm + 10, 7, 10, 1, '#b8bcc4'); r(c, lm + 10, 9, 7, 1, '#b8bcc4');
+  r(c, lm + 3, top - 4, 34, 1, '#2a2e36'); [lm + 5, lm + 8, lm + 11].forEach(x => r(c, x, top - 4, 2, 1, '#8ad0e8'));
+  r(c, w / 2 - 12, h - 5, 24, 4, P.ink); r(c, w / 2 - 11, h - 4, 22, 2, '#f4f4f2'); [w / 2 - 8, w / 2 - 3, w / 2 + 2].forEach(x => r(c, x, h - 4, 2, 1, '#e08a4a')); // 桌下的延長線
+  for (let y = front; y < h - 4; y++) r(c, w / 2 + R(Math.sin(y / 2) * 2), y, 1, 1, '#2a2a2e');                                                             // 垂下來的電線
+  r(c, lm + 4, top + 2, 32, 4, P.ink); r(c, lm + 5, top + 3, 30, 2, WL);                                   // 螢幕架
+  r(c, lm + 2, top + 9, 36, 9, P.ink); r(c, lm + 3, top + 10, 34, 7, '#f8f8f6');
+  for (let x = lm + 5; x < lm + 36; x += 3) { r(c, x, top + 11, 2, 1, '#c8c8c4'); r(c, x + 1, top + 14, 2, 1, '#c8c8c4'); }
+  r(c, lm + 42, top + 10, 6, 8, P.ink); r(c, lm + 43, top + 11, 4, 6, '#f8f8f6');
+  // 右邊：兩台黑色螢幕（主螢幕上有螢幕燈）＋彩色鍵盤＋粉紅手把
+  const rm = R(w * 0.56);
+  r(c, rm, 1, 40, top, P.ink); r(c, rm + 1, 2, 38, top - 2, '#16171a'); r(c, rm + 2, 3, 36, top - 5, '#1e2228');
+  // 主螢幕：寫程式的畫面（深色編輯器、一行行彩色程式碼）
+  r(c, rm + 2, 3, 6, top - 5, '#262a32');
+  [['#c678dd', 8], ['#61afef', 14], ['#98c379', 10], ['#e5c07b', 18], ['#61afef', 12], ['#abb2bf', 16]].forEach(([col, len], i) => {
+    if (4 + i * 2 < top - 3) r(c, rm + 10 + (i % 3 === 2 ? 3 : 0), 4 + i * 2, len as number, 1, col as string);
   });
-  const kw = R(w * 0.3), ky = top + 10;
-  [[R(w * 0.27) - R(kw / 2), R(w * 0.27) + R(kw / 2) + 4], [R(w * 0.73) - R(kw / 2), R(w * 0.73) + R(kw / 2) + 4]].forEach(([kx, mx]) => {
-    r(c, kx, ky, kw, 10, P.ink); r(c, kx + 1, ky + 1, kw - 2, 8, '#cfd3e0');
-    for (let x = kx + 3; x < kx + kw - 3; x += 4) { r(c, x, ky + 3, 2, 1, '#8a90a3'); r(c, x + 1, ky + 6, 2, 1, '#8a90a3'); }
-    r(c, mx, ky, 8, 11, P.ink); r(c, mx + 1, ky + 1, 6, 9, '#cfd3e0');
-  });
+  r(c, rm + 4, 0, 32, 2, '#3a3c44'); r(c, rm + 10, 1, 20, 1, '#f8f4e0');                                  // 螢幕燈
+  dither(c, rm + 6, 2, 28, 3, 'rgba(255,244,210,0.35)');
+  r(c, rm + 42, 2, 28, top - 1, P.ink); r(c, rm + 43, 3, 26, top - 3, '#16171a'); r(c, rm + 44, 4, 24, top - 6, '#1e2228');
+  // 副螢幕：網頁（白底、藍色標題列、幾塊圖文）
+  r(c, rm + 44, 4, 24, top - 6, '#eef0f2'); r(c, rm + 44, 4, 24, 2, '#4a7ac8');
+  r(c, rm + 46, 7, 8, 4, '#c8d4e4'); r(c, rm + 56, 7, 10, 1, '#9aa0a8'); r(c, rm + 56, 9, 7, 1, '#9aa0a8');
+  r(c, rm + 16, top, 8, 3, P.ink);
+  r(c, rm + 2, top + 9, 38, 9, P.ink); r(c, rm + 3, top + 10, 36, 7, '#e8e0d0');                          // 復古配色鍵盤
+  for (let x = rm + 5; x < rm + 38; x += 3) r(c, x, top + 11, 2, 2, x % 9 === 0 ? '#e08a4a' : x % 6 === 0 ? '#8a8a90' : '#d8d0c0');
+  r(c, rm + 46, top + 9, 12, 8, P.ink); r(c, rm + 47, top + 10, 10, 6, '#f0a8c0'); r(c, rm + 49, top + 12, 2, 2, '#ffffff'); // 粉紅手把
+  r(c, rm + 60, top + 10, 5, 7, P.ink); r(c, rm + 61, top + 11, 3, 5, '#2a2a2e');                        // 黑色滑鼠
+  r(c, rm - 14, top + 6, 10, 10, P.ink); r(c, rm - 13, top + 7, 8, 8, '#f4f2ec'); r(c, rm - 12, top + 8, 6, 3, '#8a5a3a'); r(c, rm - 5, top + 9, 2, 4, P.ink); // 馬克杯
+  [[lm + 20, '#2a2a2e'], [rm + 20, '#2a2a2e'], [rm + 56, '#2a2a2e']].forEach(([x, col]) => r(c, x as number, top + 4, 1, 5, col as string)); // 線材
+  r(c, 4, top + 6, 2, 2, '#5fd38a');                                                                         // 筆電的電源燈
 };
 
-function drawChair(c: C) { // 電腦椅（椅背朝畫面）40×40
-  r(c, 4, 0, 32, 26, P.ink); bevel(c, 5, 1, 30, 24, '#2b2f3a', '#4a5060', '#1b1f29');
-  r(c, 9, 4, 22, 2, '#5a6070');
-  r(c, 17, 26, 6, 6, '#1b1f29');
-  r(c, 4, 32, 32, 4, P.ink); r(c, 5, 33, 30, 2, '#3b404c');
-  [6, 20, 34].forEach(x => r(c, x - 2, 36, 4, 4, '#1b1f29'));
+// 人體工學電腦椅（椅背朝畫面）：白色框、灰色網布、頭枕、扶手
+function drawChair(c: C) {
+  r(c, 10, 0, 20, 7, P.ink); r(c, 11, 1, 18, 5, '#f0f0ee'); r(c, 12, 2, 16, 2, '#9a9ea4');           // 頭枕
+  r(c, 19, 6, 2, 3, '#d8d8d4');
+  r(c, 6, 8, 28, 22, P.ink); r(c, 7, 9, 26, 20, '#f0f0ee'); r(c, 9, 11, 22, 16, '#9a9ea4');          // 椅背
+  for (let y = 12; y < 27; y += 3) dither(c, 9, y, 22, 1, '#b0b4ba');                                  // 網布
+  r(c, 1, 16, 6, 12, P.ink); r(c, 2, 17, 4, 10, '#f0f0ee'); r(c, 33, 16, 6, 12, P.ink); r(c, 34, 17, 4, 10, '#f0f0ee'); // 扶手
+  r(c, 12, 20, 16, 4, '#d8d8d4'); r(c, 12, 20, 16, 1, '#f4f4f2');                                      // 腰靠
+  r(c, 7, 9, 26, 1, '#ffffff'); r(c, 7, 9, 1, 20, '#ffffff');                                          // 白框的亮邊
+  r(c, 17, 30, 6, 5, '#8a8e94'); r(c, 18, 30, 1, 5, '#b8bcc2');                                       // 氣壓桿
+  r(c, 6, 34, 28, 4, P.ink); r(c, 7, 35, 26, 2, '#d8d8d4');
+  [8, 20, 32].forEach(x => { r(c, x - 2, 37, 4, 3, P.ink); r(c, x - 1, 37, 2, 2, '#6a6e74'); });     // 輪子
 }
 
-const wardrobe = (w: number, h: number, col = CREAM) => (c: C) => { // 衣櫃（兩扇門）
-  block(c, 0, 0, w, h, col);
-  r(c, 1, 1, w - 2, 5, col.hi);
-  r(c, R(w / 2), 7, 1, h - 12, col.lo);
-  [R(w / 2) - 5, R(w / 2) + 3].forEach(x => r(c, x, R(h * 0.45), 2, Math.min(22, R(h * 0.15)), '#8a8f9c'));
-  r(c, 5, h - 10, w - 10, 1, col.lo);
-};
-
-const mirror = (w: number, h: number) => (c: C) => { // 全身鏡
+// 主臥衣櫃（照片）：灰褐木紋推拉門衣櫃，靠右牆、正面朝左；北邊那段是開放格（淺木內裡、掛著衣服），南邊是推拉門＋黑色把手
+const masterWardrobe = (w: number, h: number) => (c: C) => {
+  const fw = 14;
   r(c, 0, 0, w, h, P.ink);
-  bevel(c, 1, 1, w - 2, h - 2, WOOD.base, WOOD.hi, WOOD.lo);
-  r(c, 4, 4, w - 8, h - 12, '#bcd4e4');
-  for (let i = 0; i < R(w * 0.5); i++) { r(c, 6 + i, R(h * 0.45) - i, 2, 1, '#eaf4fa'); r(c, 6 + i, R(h * 0.7) - i, 1, 1, '#eaf4fa'); }
-  r(c, 4, h - 7, w - 8, 4, WOOD.lo);
+  bevel(c, fw, 1, w - fw - 1, h - 2, TVWOOD.base, TVWOOD.hi, TVWOOD.lo);           // 頂面
+  grain(c, fw + 1, 2, w - fw - 3, h - 4, TVWOOD.grain, 77);
+  const openEnd = R(h * 0.42);
+  // 開放格：淺木內裡＋掛著的衣服（粉、白、黑）
+  r(c, 1, 1, fw - 1, openEnd, '#c89a60'); r(c, 1, 1, 2, openEnd, '#a87a44');
+  r(c, 3, 4, fw - 5, 1, '#8a8f96');                                                // 吊衣桿
+  ['#f0b8c8', '#f4f4f0', '#2a2a2e', '#f4f4f0', '#3a3c44', '#d8dce0'].forEach((col, i) => {
+    const y = 6 + i * R((openEnd - 10) / 6);
+    r(c, 4, y, fw - 7, R((openEnd - 10) / 6) - 1, col); r(c, 4, y, 1, R((openEnd - 10) / 6) - 1, 'rgba(0,0,0,0.15)');
+  });
+  r(c, 1, openEnd, fw - 1, 2, TVWOOD.lo);
+  // 推拉門
+  r(c, 1, openEnd + 2, fw - 1, h - openEnd - 3, TVWOOD.base); r(c, 1, openEnd + 2, 1, h - openEnd - 3, TVWOOD.hi);
+  grain(c, 2, openEnd + 3, fw - 3, h - openEnd - 5, TVWOOD.grain, 91);
+  const mid = R((openEnd + h) / 2);
+  r(c, 1, mid, fw - 1, 1, TVWOOD.lo); r(c, 1, mid + 1, fw - 1, 1, TVWOOD.hi);     // 兩片推拉門的接縫
+  r(c, fw - 2, openEnd + 2, 1, h - openEnd - 3, TVWOOD.lo);                        // 門片的厚度
+  [openEnd + 8, mid + 6].forEach(y => { r(c, 3, y, 3, 18, P.ink); r(c, 4, y + 1, 1, 16, '#2a2a2e'); r(c, 4, y + 2, 1, 3, '#6a6c72'); }); // 黑色把手
+  r(c, 1, h - 6, fw - 1, 5, '#6a5e52'); r(c, 1, h - 6, fw - 1, 1, '#8a7e70');        // 踢腳
+  // 開放格裡的衣架勾
+  for (let i = 0; i < 6; i++) r(c, 5 + (i % 2), 5 + i * R((openEnd - 10) / 6), 2, 1, '#c8ccd0');
+  // 頂面的光：靠窗那側亮一點
+  dither(c, fw + 1, 2, 6, h - 4, 'rgba(255,240,210,0.35)');
 };
 
-// 次臥儲物櫃（照片）：白色鐵架＋白色抽屜收納箱，靠左牆、正面朝右；其中一個收納箱掛著字母鎖
+const mirror = (w: number, h: number) => (c: C) => { // 全身鏡（淺木色框，照片）
+  r(c, 0, 0, w, h, P.ink);
+  bevel(c, 1, 1, w - 2, h - 2, '#d4b080', '#e4c898', '#b49060');
+  r(c, 4, 4, w - 8, h - 12, '#bcd4e4');
+  // 鏡子裡映出米白的牆和灰色地板
+  r(c, 4, 4, w - 8, R((h - 12) * 0.45), '#d8dce0'); r(c, 4, 4 + R((h - 12) * 0.45), w - 8, 1, '#a8b0b8');
+  r(c, 4, 5 + R((h - 12) * 0.45), w - 8, h - 13 - R((h - 12) * 0.45), '#b0b8c0');
+  for (let i = 0; i < R(w * 0.5); i++) { r(c, 6 + i, R(h * 0.45) - i, 2, 1, '#f0f8fc'); r(c, 6 + i, R(h * 0.7) - i, 1, 1, '#eaf4fa'); }
+  r(c, 4, h - 7, w - 8, 4, '#b49060');
+  r(c, 1, 1, 1, h - 2, '#e4c898'); r(c, 1, 1, w - 2, 1, '#e4c898');                                    // 木框的亮邊
+};
+
+// 白色立扇（照片）：圓形底座、細桿、扇頭有網罩和三片扇葉
+function drawFan(c: C) {
+  const cx = 20;
+  oval(c, cx, 52, 13, 4, P.ink); oval(c, cx, 52, 12, 3, '#eef0f0'); r(c, cx - 8, 51, 16, 1, '#ffffff');   // 底座
+  r(c, cx - 2, 22, 4, 30, P.ink); r(c, cx - 1, 22, 2, 30, '#f4f4f2');                                     // 桿子
+  oval(c, cx, 14, 14, 13, P.ink); oval(c, cx, 14, 13, 12, '#f6f8f8');                                     // 網罩
+  oval(c, cx, 14, 11, 10, '#dfe4e6');
+  [[-6, -4], [5, -5], [1, 7]].forEach(([dx, dy]) => oval(c, cx + dx, 14 + dy, 4, 3, '#c8d4da'));          // 扇葉
+  for (let k = -10; k <= 10; k += 4) r(c, cx + k, 4, 1, 20, 'rgba(160,170,176,0.5)');                     // 網罩的線
+  oval(c, cx, 14, 3, 3, P.ink); oval(c, cx, 14, 2, 2, '#9aa4aa');
+  r(c, cx - 3, 26, 6, 3, '#8ad0e8');                                                                       // 控制面板的藍燈
+}
+
 const storage = (w: number, h: number) => (c: C) => {
   const fw = 14;                                                                  // 右邊「正面」寬度
   r(c, 0, 0, w, h, P.ink);
@@ -827,43 +999,75 @@ const openWardrobe = (w: number, h: number) => (c: C) => {
   r(c, 1, 6, 2, h - 8, '#d6334b');                                                 // 紅邊
 };
 
-const cart = (w: number, h: number) => (c: C) => { // 廁所推車（瓶瓶罐罐）
-  const top = R(h * 0.4);
+// ── 廁所（照擁有者的照片）──
+const oval = (c: C, cx: number, cy: number, rx: number, ry: number, col: string) => {
+  for (let y = -ry; y <= ry; y++) { const hw = R(rx * Math.sqrt(1 - (y * y) / (ry * ry))); r(c, cx - hw, cy + y, hw * 2, 1, col); }
+};
+
+// 白色三層推車：上層塞滿瓶瓶罐罐、綠色濕紙巾、梳子、白色袋子
+const cart = (w: number, h: number) => (c: C) => {
+  const top = R(h * 0.45);
   block(c, 0, top, w, h - top - 4, WHITE);
-  r(c, 1, top + 1, w - 2, 3, WHITE.hi);
-  const bottles = ['#ff9ad5', '#7fd4ff', '#ffe08a', '#a8f0c4', '#f3f0e6', '#c58aff', '#ff9a7a'];
-  const n = Math.max(3, Math.floor((w - 8) / 13));
-  for (let i = 0; i < n; i++) {
-    const x = 5 + i * 13, bh = 10 + (i % 3) * 4;
-    r(c, x, top + 4 - bh, 10, bh, P.ink); r(c, x + 1, top + 5 - bh, 8, bh - 2, bottles[i % bottles.length]); r(c, x + 3, top + 2 - bh, 4, 3, P.ink);
-  }
-  [8, w - 8].forEach(x => { r(c, x - 3, h - 6, 6, 6, P.ink); r(c, x - 2, h - 5, 4, 4, '#5a6070'); });
+  r(c, 1, top + 1, w - 2, 2, WHITE.hi);
+  r(c, 3, top + 6, w - 6, 1, WHITE.lo); r(c, 3, top + 11, w - 6, 1, WHITE.lo);       // 下面兩層的層板
+  const items: [number, number, number, string][] = [   // x、寬、高、顏色
+    [4, 16, 12, '#f4f2ec'], [21, 7, 14, '#f8f8f6'], [29, 7, 11, '#e8ecd8'], [37, 18, 8, '#4a8a4a'],
+    [56, 6, 13, '#f8f8f6'], [63, 8, 10, '#c8d8b0'], [72, 6, 15, '#f4f2ec'], [79, 12, 9, '#f0f0ec'],
+  ];
+  items.forEach(([x, iw, ih, col]) => { r(c, x, top + 3 - ih, iw, ih, P.ink); r(c, x + 1, top + 4 - ih, iw - 2, ih - 2, col); });
+  [21, 56, 72].forEach(x => r(c, x + 2, top + 1 - [14, 13, 15][[21, 56, 72].indexOf(x)], 3, 2, P.ink));  // 瓶蓋
+  r(c, 38, top - 4, 16, 2, '#6aa86a');                                                // 濕紙巾開口
+  r(c, 60, top + 7, 20, 3, '#2a2a2e'); for (let x = 62; x < 78; x += 2) r(c, x, top + 6, 1, 1, '#2a2a2e'); // 梳子
+  [8, w - 8].forEach(x => { r(c, x - 3, h - 6, 6, 6, P.ink); r(c, x - 2, h - 5, 4, 4, '#8a8f96'); });
 };
 
-const basin = (w: number, h: number) => (c: C) => { // 洗手台＋鏡子
-  const mh = R(h * 0.36);
-  r(c, 6, 0, w - 12, mh, P.ink); r(c, 7, 1, w - 14, mh - 2, '#bcd4e4');
-  for (let i = 0; i < 8; i++) r(c, 10 + i, mh - 6 - i, 2, 1, '#eaf4fa');
-  block(c, 0, mh, w, h - mh, WHITE);
-  r(c, 6, mh + 6, w - 12, R((h - mh) * 0.5), '#9aa1ad'); r(c, 8, mh + 8, w - 16, R((h - mh) * 0.5) - 4, '#dfe7ee');
-  r(c, R(w / 2) - 2, mh + 4, 4, 6, '#cfd6e0');
-  r(c, 3, mh + 4, 4, 8, '#5fd38a'); r(c, w - 7, mh + 4, 4, 10, '#ff9ad5');
+// 立柱洗手台（靠右牆、面向左）：從上面看是白色臉盆，水龍頭在右邊靠牆；
+// 牆上那片玻璃置物板從上面看是一條，上面的瓶罐只看得到瓶蓋
+const basin = (w: number, h: number) => (c: C) => {
+  r(c, w - 7, 2, 7, h - 4, P.ink); r(c, w - 6, 3, 5, h - 6, 'rgba(190,225,230,0.95)');          // 玻璃置物板
+  [[6, '#9a7ad8'], [13, '#f4f2ec'], [19, '#3a8a7a'], [h - 16, '#e8f0f2'], [h - 10, '#f4f4f0']].forEach(([y, col]) => {
+    r(c, w - 6, y as number, 4, 4, P.ink); r(c, w - 5, (y as number) + 1, 2, 2, col as string);
+  });
+  const cx = R((w - 7) / 2), cy = R(h / 2);
+  oval(c, cx, cy, 18, 21, P.ink); oval(c, cx, cy, 17, 20, '#f6f8f8');                                // 臉盆
+  oval(c, cx - 2, cy, 10, 13, '#c8d0d4'); oval(c, cx - 2, cy, 9, 12, '#e6ecee');
+  r(c, cx - 3, cy - 1, 2, 2, '#6a7076');                                                              // 排水孔
+  r(c, cx + 11, cy - 3, 6, 6, P.ink); r(c, cx + 12, cy - 2, 4, 4, '#c8ccd0'); r(c, cx + 7, cy - 1, 5, 2, '#a8acb0'); // 水龍頭
+  r(c, cx + 9, cy + 9, 1, 8, '#f08a7a'); r(c, cx + 10, cy - 16, 1, 7, '#b89ae0');                     // 剪刀、牙刷
 };
 
-const toilet = (w: number, h: number) => (c: C) => { // 馬桶
-  const tw = R(w * 0.7), th = R(h * 0.32);
-  block(c, R((w - tw) / 2), 0, tw, th, WHITE);
-  r(c, R(w / 2) - 3, 3, 6, 3, '#cfd6e0');
-  r(c, 2, th, w - 4, h - th, P.ink);
-  r(c, 3, th + 1, w - 6, h - th - 2, '#f6f8fa'); r(c, 3, th + 1, w - 6, 2, '#ffffff');
-  r(c, 7, th + 5, w - 14, h - th - 10, '#dfe7ee'); r(c, 10, th + 8, w - 20, h - th - 16, '#bcd4e4');
+// 馬桶（靠右牆、面向左，蓋子掀起來）：右邊是水箱，立起來的蓋子貼著藍色小貼紙，左邊是馬桶座
+const toilet = (w: number, h: number) => (c: C) => {
+  const cy = R(h / 2);
+  r(c, w - 11, 2, 11, h - 4, P.ink); r(c, w - 10, 3, 9, h - 6, '#eef1f2'); r(c, w - 9, cy - 3, 4, 6, '#cfd6e0'); // 水箱＋按鈕
+  oval(c, w - 16, cy, 5, 15, P.ink); oval(c, w - 16, cy, 4, 14, '#f6f8f8');                         // 立起來的蓋子
+  r(c, w - 18, cy - 3, 4, 6, '#4a8fe0'); r(c, w - 17, cy - 2, 2, 4, '#a8d0f0');                      // 藍色貼紙
+  oval(c, 17, cy, 16, 14, P.ink); oval(c, 17, cy, 15, 13, '#f6f8f8');                                // 馬桶座
+  oval(c, 16, cy, 10, 8, '#c8d0d4'); oval(c, 16, cy, 9, 7, '#e2eaee'); oval(c, 14, cy, 4, 4, '#b8d4e2');
 };
 
-const showerRack = (w: number, h: number) => (c: C) => { // 洗澡區的置物架
-  r(c, 0, 0, 2, h, P.ink); r(c, w - 2, 0, 2, h, P.ink);
-  [R(h * 0.15), R(h * 0.5), R(h * 0.85)].forEach(y => { r(c, 0, y, w, 3, P.ink); r(c, 1, y + 1, w - 2, 1, '#cfd3e0'); });
-  r(c, 2, R(h * 0.15) - 7, 4, 7, '#ff9ad5'); r(c, w - 6, R(h * 0.15) - 6, 4, 6, '#7fd4ff');
-  r(c, 3, R(h * 0.5) - 6, 5, 6, '#ffe08a'); r(c, w - 6, R(h * 0.85) - 6, 4, 6, '#a8f0c4');
+// 黑色洗衣籃（綠色籃緣），裡面堆著灰白色的衣服
+const basket = (w: number, h: number) => (c: C) => {
+  r(c, 2, 6, w - 4, h - 6, P.ink); r(c, 3, 7, w - 6, h - 8, '#2a2c30');
+  for (let y = 12; y < h - 2; y += 4) for (let x = 5; x < w - 5; x += 4) r(c, x, y, 2, 2, '#46484e');
+  r(c, 0, 4, w, 5, P.ink); r(c, 1, 5, w - 2, 3, '#7ad04a');                           // 綠色籃緣
+  oval(c, R(w / 2), 5, R(w / 2) - 2, 5, '#c8cacc'); oval(c, R(w / 2) - 3, 3, 6, 3, '#e4e4e0'); r(c, 6, 6, 4, 2, '#a8aaae'); // 衣服
+};
+
+// 灰色腳踩式垃圾桶
+const bathTrash = (w: number, h: number) => (c: C) => {
+  r(c, 1, 0, w - 2, 7, P.ink); r(c, 2, 1, w - 4, 5, '#9a9ea2'); r(c, 2, 1, w - 4, 1, '#b4b8bc');
+  r(c, 1, 6, w - 2, h - 8, P.ink); r(c, 2, 7, w - 4, h - 10, '#d8dadc'); r(c, 2, 7, 2, h - 10, '#eceeef');
+  r(c, R(w / 2) - 4, h - 4, 8, 3, P.ink); r(c, R(w / 2) - 3, h - 3, 6, 1, '#8a8e92');  // 踏板
+};
+
+// 淋浴間的白色置物架（洗髮精、沐浴乳、潤髮乳）
+const showerRack = (w: number, h: number) => (c: C) => {
+  [R(h * 0.35), R(h * 0.8)].forEach(y => { r(c, 0, y, w, 4, P.ink); r(c, 1, y + 1, w - 2, 2, '#f4f4f2'); });
+  r(c, 2, R(h * 0.35) - 11, 5, 11, P.ink); r(c, 3, R(h * 0.35) - 10, 3, 9, '#e8a8a0'); r(c, 4, R(h * 0.35) - 13, 1, 3, P.ink); // 粉色按壓瓶
+  r(c, 8, R(h * 0.35) - 9, 5, 9, P.ink); r(c, 9, R(h * 0.35) - 8, 3, 7, '#f4f2ec');
+  r(c, 2, R(h * 0.8) - 8, 4, 8, P.ink); r(c, 3, R(h * 0.8) - 7, 2, 6, '#3a3634');
+  r(c, 7, R(h * 0.8) - 7, 5, 7, P.ink); r(c, 8, R(h * 0.8) - 6, 3, 5, '#b8a8e0');
 };
 
 // 封條：門口交叉的紅白封條＋中間一張「封」字公文 104×48（場景裡會依門寬縮放）
@@ -912,8 +1116,9 @@ export const HOME_ART: Record<string, ArtDef> = {
   bedDouble: art(136, 236, bedDouble),
   deskDual: art(160, 52, deskDual),
   chair: { w: 40, h: 40, draw: drawChair },
-  wardrobe: art(64, 180, (w, h) => wardrobe(w, h)),
+  wardrobe: art(64, 180, masterWardrobe),
   mirror: art(28, 52, mirror),
+  fan: { w: 40, h: 56, draw: drawFan },
   // 次臥
   storage: art(54, 154, storage),
   bedBig: art(180, 150, bedBig),
@@ -922,8 +1127,10 @@ export const HOME_ART: Record<string, ArtDef> = {
   wardrobeS: art(52, 84, openWardrobe),
   // 廁所
   cart: art(96, 36, cart),
-  basin: art(42, 48, basin),
-  toilet: art(40, 40, toilet),
+  basin: art(44, 44, basin),               // 靠右牆、面向左
+  toilet: art(48, 36, toilet),             // 靠右牆、面向左
+  basket: art(28, 30, basket),
+  bathtrash: art(20, 26, bathTrash),
   showerrack: art(14, 36, showerRack),
   // 共用
   seal: { w: 104, h: 48, draw: drawSeal },

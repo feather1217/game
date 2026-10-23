@@ -253,7 +253,7 @@ scripts/hash.mjs      產生答案雜湊
 | 場景 | 檔名 | 設定 key |
 | --- | --- | --- |
 | 序幕・入境大廳 | `entry.png` | `bg-entry` |
-| 家・各房間 | `room-living.png` 客廳（618×540）、`room-hall.png` 走廊（334×212）、`room-master.png` 主臥（452×420）、`room-second.png` 次臥（308×392）、`room-bath.png` 廁所（258×338）——都是房間尺寸的兩倍（照手繪圖、1 公尺＝40 遊戲像素換算），格局要和 data/rooms.ts 一致 | `bg-room-living` 等 |
+| 家・各房間 | `room-living.png` 客廳（618×540）、`room-hall.png` 走廊（334×212）、`room-master.png` 主臥（544×464）、`room-second.png` 次臥（308×392）、`room-bath.png` 廁所（258×392）——都是房間尺寸的兩倍（照手繪圖、1 公尺＝40 遊戲像素換算），格局要和 data/rooms.ts 一致 | `bg-room-living` 等 |
 
 - 尺寸 **960×540**（兩倍精細度，和主角同樣的像素粗細；程式會縮成 480×270 顯示）。
   大廳是 3/4 俯視：上方 128px 是後牆正面（角色走不上去），左右各 16px、下方 16px 是牆頂。
@@ -270,9 +270,9 @@ scripts/hash.mjs      產生答案雜湊
 | --- | --- |
 | 大廳 | `counter.png` 一排櫃台（320×100，上半是玻璃隔板、中間開口給小記）、`ticketmachine.png` 抽號機（36×64）、`decoder.png` 解碼器（60×56）、`bench.png` 等候椅（96×28）、`door.png` 出口門（112×24）、`vending.png` 販賣機（48×76）、`board.png` 公告欄（72×44）、`suggestbox.png` 意見箱（32×52）、`plant.png` 盆栽（32×52）、`photobooth.png` 大頭貼機（60×84）、`trash.png` 垃圾桶（22×28）|
 | 客廳＋廚房 | `kitchenCounter.png` 白色流理臺・瓦斯爐＋水槽（76×298）、`fridge.png` 灰色冰箱（76×68）、`guitarDark.png` 深咖啡吉他（28×56）、`guitarLight.png` 淺木色吉他（28×56）、`sofaSide.png` 灰色沙發・靠隔牆面向右（54×154）、`lowcab.png` 沙發旁灰櫃（54×42）、`table.png` 深灰桌子（70×154）、`tvSide.png` 電視＋電視櫃（黑鐵框灰褐木紋，含 Wii、手把；70×154）、`appliances.png` 淺木矮櫃＋白色氣炸鍋／電鍋／飲水機（164×64）、`hometrash.png` 灰色垃圾桶（28×42）、`shoecab.png` 淺木色鞋櫃（28×88）、`frontdoor.png` 大門（68×24）、`dryrod.png` 白色晾衣桿（28×56）|
-| 主臥 | `bedDouble.png` 雙人床＋床頭櫃（136×236）、`deskDual.png` 雙人電腦桌（160×52）、`chair.png` 電腦椅（40×40）、`wardrobe.png` 衣櫃（64×180）、`mirror.png` 全身鏡（28×52）|
+| 主臥 | `bedDouble.png` 雙人床・灰色軟墊床頭＋深色置物平台＋淺藍白被子＋白熊（136×236）、`deskDual.png` 白色長方形雙人電腦桌・四支桌腳、左白螢幕＋筆電、右雙黑螢幕（160×52）、`chair.png` 白框灰網布人體工學椅（40×40）、`wardrobe.png` 灰褐木紋推拉門衣櫃・正面朝左、上段開放掛衣（64×180）、`mirror.png` 淺木框全身鏡（28×52）、`fan.png` 白色立扇（40×56）。米白牆、左牆窗戶＋淺藍窗簾畫在底圖裡|
 | 次臥 | `storage.png` 白鐵架＋白色收納箱・有字母鎖（54×154）、`bedBig.png` 大床・深灰床頭在右＋灰格紋＋紅色長抱枕＋床尾小桌（180×150）、`dehumid.png` 白色除濕機（40×36）、`rack.png` 蓋著布的曬衣架（90×28）、`wardrobeS.png` 米白開放式衣櫃・紅邊（52×84）。臉形地墊、冷氣、斑馬簾窗戶畫在底圖裡|
-| 廁所 | `cart.png` 推車（96×36）、`basin.png` 洗手台（42×48）、`toilet.png` 馬桶（40×40）、`showerrack.png` 洗澡區置物架（14×36）|
+| 廁所 | `cart.png` 白色三層推車（96×36）、`basin.png` 立柱洗手台・靠右牆面向左、俯視（44×44）、`toilet.png` 馬桶・靠右牆面向左、蓋子掀起（48×36）、`basket.png` 黑色洗衣籃・綠邊（28×30）、`bathtrash.png` 灰色腳踩垃圾桶（20×26）、`showerrack.png` 淋浴間白色置物架（14×36）；除濕機共用 `dehumid.png`。淺灰大磁磚牆、灰地磚、玻璃淋浴隔間、灰色腳踏墊畫在底圖裡|
 | 共用 | `seal.png` 封條（104×48）、`homeplant.png` 盆栽（32×52）|
 
 - 在哪裡開啟：`src/data/art.ts` 的 `ART`。

@@ -11,7 +11,7 @@ export type Floor = 'wood' | 'woodLight' | 'woodDark' | 'woodGray' | 'tile' | 's
 export type Side = 'n' | 's' | 'e' | 'w';
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Gap { from: number; to: number }
-export interface HWall { y: number; x1: number; x2: number; face: number; gaps?: Gap[]; outer?: boolean }
+export interface HWall { y: number; x1: number; x2: number; face: number; gaps?: Gap[]; outer?: boolean; glass?: boolean } // glass＝玻璃隔間（淋浴間）
 export interface VWall { x: number; y1: number; y2: number; gaps?: Gap[]; outer?: boolean }
 export interface Exit {
   id: string; side: Side; from: number; to: number;
@@ -28,12 +28,12 @@ export interface RoomDef {
   floors?: (Rect & { floor: Floor })[];  // 局部不同地板
   hwalls?: HWall[]; vwalls?: VWall[];    // 內牆
   windows?: { x: number; w: number; style?: 'curtain' | 'zebra' }[]; // 上牆的窗戶（zebra＝灰色斑馬簾、深咖啡窗框）
-  wallDecor?: { kind: 'ac'; x: number; w: number }[];            // 牆上的東西：分離式冷氣
+  wallDecor?: { kind: 'ac' | 'outlet' | 'switch' | 'glow'; x: number; w: number }[]; // 牆上的東西：分離式冷氣、插座、開關、螢幕燈照在牆上的光
   wallTone?: 'white' | 'cream';                                   // 牆面顏色（預設白）
-  sideWindows?: { side: 'w' | 'e'; from: number; to: number }[]; // 左右牆的窗戶
+  sideWindows?: { side: 'w' | 'e'; from: number; to: number; curtain?: 'beige' | 'blue' }[]; // 左右牆的窗戶
   frames?: { x: number; w: number }[];   // 牆上相框
   wallStyle?: 'paper' | 'tile';          // 牆面：壁紙（預設）或磁磚（浴室）
-  rugs?: (Rect & { color: 'warm' | 'blue' | 'cream' | 'face' })[];  // face＝次臥的臉形造型地墊
+  rugs?: (Rect & { color: 'warm' | 'blue' | 'cream' | 'face' | 'gray' })[];  // face＝次臥的臉形造型地墊、gray＝廁所的灰色腳踏墊
   exits: Exit[];
   props: PropDef[];
   spawn: { x: number; y: number };       // 沒有指定門時的出生點（腳底）
@@ -98,18 +98,23 @@ export const ROOMS: Record<string, RoomDef> = {
   // ── 主臥（約 4.8×3.4 m）：左大床（上方床頭櫃）、床的左邊是窗戶、上方雙人電腦桌、
   //    右上衣櫃、右下全身鏡，門在下方 ──
   master: {
-    id: 'master', name: '主臥', w: 226, h: 210, face: 52, floor: 'woodGray',
-    sideWindows: [{ side: 'w', from: 90, to: 160 }],
-    exits: [{ id: 'toHall', side: 's', from: 147, to: 175, target: { room: 'hall', exit: 'toMaster' } }],
-    props: [
-      { key: 'bedDouble', x: 58, y: 127, base: 0.85, act: 'bedMaster' },
-      { key: 'deskDual', x: 134, y: 73, base: 0.6, act: 'pc' },
-      { key: 'chair', x: 116, y: 108, base: 0.5, act: 'chair' },
-      { key: 'chair', x: 154, y: 108, base: 0.5, act: 'chair' },
-      { key: 'wardrobe', x: 193, y: 105, base: 0.85, act: 'closet' },
-      { key: 'mirror', x: 196, y: 176, base: 0.4, act: 'mirror' },
+    id: 'master', name: '主臥', w: 272, h: 232, face: 52, floor: 'woodGray', wallTone: 'cream',
+    sideWindows: [{ side: 'w', from: 58, to: 176, curtain: 'blue' }],   // 窗戶和床一樣長
+    wallDecor: [
+      { kind: 'outlet', x: 102, w: 6 }, { kind: 'outlet', x: 113, w: 6 },
+      { kind: 'glow', x: 160, w: 44 }, { kind: 'switch', x: 210, w: 7 },
     ],
-    spawn: { x: 161, y: 190 },
+    exits: [{ id: 'toHall', side: 's', from: 176, to: 204, target: { room: 'hall', exit: 'toMaster' } }],
+    props: [
+      { key: 'bedDouble', x: 62, y: 116, base: 0.85, act: 'bedMaster' },  // 床頭貼著上牆
+      { key: 'deskDual', x: 160, y: 73, base: 0.6, act: 'pc' },
+      { key: 'chair', x: 142, y: 110, base: 0.5, act: 'chair' },
+      { key: 'chair', x: 180, y: 110, base: 0.5, act: 'chair' },
+      { key: 'wardrobe', x: 240, y: 104, base: 0.85, act: 'closet' },     // 貼右牆、也貼上牆
+      { key: 'mirror', x: 244, y: 196, base: 0.4, act: 'mirror' },
+      { key: 'fan', x: 118, y: 200, base: 0.3, act: 'fan' },
+    ],
+    spawn: { x: 190, y: 212 },
   },
 
   // ── 次臥（約 3.0×3.0 m，照擁有者的照片）：米白牆；上牆有分離式冷氣、灰色斑馬簾的窗戶；
@@ -131,17 +136,23 @@ export const ROOMS: Record<string, RoomDef> = {
     spawn: { x: 41, y: 176 },
   },
 
-  // ── 廁所（約 2.4×2.4 m）：左上推車、右上洗手台、右側馬桶，隔牆下方是洗澡區，門在左牆 ──
+  // ── 廁所（約 2.4×3.0 m，照擁有者的照片；比手繪圖加長一點，右牆那排才放得下）：淺灰大片磁磚牆、灰色地磚；左上白色推車；
+  //    右牆由上到下一直線：白色除濕機、立柱洗手台、黑色洗衣籃（綠邊）、馬桶、灰色垃圾桶（洗手台、馬桶面向左）；
+  //    下方玻璃隔間是淋浴間（白色置物架），隔間門口前一塊灰色腳踏墊；門在左牆 ──
   bath: {
-    id: 'bath', name: '廁所', w: 129, h: 169, face: 52, floor: 'bath', wallStyle: 'tile',
-    floors: [{ x: 0, y: 122, w: 129, h: 47, floor: 'bathDark' }],
-    hwalls: [{ y: 122, x1: 8, x2: 121, face: 8, gaps: [{ from: 33, to: 62 }] }],
+    id: 'bath', name: '廁所', w: 129, h: 196, face: 52, floor: 'bath', wallStyle: 'tile',
+    floors: [{ x: 0, y: 146, w: 129, h: 50, floor: 'bathDark' }],
+    hwalls: [{ y: 146, x1: 8, x2: 121, face: 8, gaps: [{ from: 33, to: 62 }], glass: true }],
+    rugs: [{ x: 31, y: 127, w: 33, h: 12, color: 'gray' }],
     exits: [{ id: 'toHall', side: 'w', from: 78, to: 105, target: { room: 'hall', exit: 'toBath' } }],
     props: [
       { key: 'cart', x: 44, y: 70, base: 0.6, act: 'cart' },
-      { key: 'basin', x: 98, y: 76, base: 0.6, act: 'basin' },
-      { key: 'toilet', x: 99, y: 110, base: 0.6, act: 'toilet' },
-      { key: 'showerrack', x: 106, y: 140, base: 0.5, act: 'shower' },
+      { key: 'dehumid', x: 103, y: 60, base: 0.5, act: 'dehumidBath' },
+      { key: 'basin', x: 102, y: 81, base: 0.6, act: 'basin' },
+      { key: 'basket', x: 105, y: 100, base: 0.6, act: 'basket' },
+      { key: 'toilet', x: 101, y: 117, base: 0.7, act: 'toilet' },
+      { key: 'bathtrash', x: 106, y: 132, base: 0.5, act: 'bathtrash' },
+      { key: 'showerrack', x: 106, y: 172, base: 0.5, act: 'shower' },
     ],
     spawn: { x: 30, y: 100 },
   },
