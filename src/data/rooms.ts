@@ -3,7 +3,7 @@
 //
 // 3/4 俯視：上牆看得到牆面（face＝牆面高度，放窗戶與門），左右下牆只看得到牆頂。
 // exits＝牆上的門：side 是哪面牆，from～to 是沿著那面牆的位置；
-//   target 走過去會到哪個房間的哪扇門；seal 有填就貼封條，要等那個進度完成才打開。
+//   target 走過去會到哪個房間的哪扇門；seal 有填就擋住（互動時說不得進入），要等那個進度完成才打開；沒有 target 也沒有 seal 的門一直擋著。
 // props＝家具：key 是貼圖（art/home.ts），base＝碰撞佔圖片下方多少比例（0＝不擋路），
 //   act＝互動：'sofa' 'wii' 'pc' 'storage' 是第一科謎題，其他字串對應 story.ts 的 HOME_LOOKS 台詞。
 
@@ -28,10 +28,14 @@ export interface RoomDef {
   floors?: (Rect & { floor: Floor })[];  // 局部不同地板
   hwalls?: HWall[]; vwalls?: VWall[];    // 內牆
   windows?: { x: number; w: number; style?: 'curtain' | 'zebra' }[]; // 上牆的窗戶（zebra＝灰色斑馬簾、深咖啡窗框）
-  wallDecor?: { kind: 'ac' | 'outlet' | 'switch' | 'glow'; x: number; w: number }[]; // 牆上的東西：分離式冷氣、插座、開關、螢幕燈照在牆上的光
+  // 牆上的東西：分離式冷氣、插座、電燈開關、螢幕燈照在牆上的光。
+  //   x、w＝沿著那面牆的位置和長度；side 不填＝上牆，'s' 下牆、'e' 右牆、'w' 左牆（從上面只看得到牆頂，開關畫成牆頂上一塊小白板）
+  //   開關按了會開關燈：area＝這盞燈管的範圍（不填＝整個房間），例如客廳和廚房各一盞
+  wallDecor?: { kind: 'ac' | 'outlet' | 'switch' | 'glow'; x: number; w: number; side?: 's' | 'e' | 'w'; wx?: number; area?: Rect }[]; // wx＝開關貼在哪道直牆上（內牆的 x），不填＝外牆
   wallTone?: 'white' | 'cream';                                   // 牆面顏色（預設白）
   sideWindows?: { side: 'w' | 'e'; from: number; to: number; curtain?: 'beige' | 'blue' }[]; // 左右牆的窗戶
   frames?: { x: number; w: number }[];   // 牆上相框
+  lights?: { x: number; y: number; r: number; color: number; flicker?: boolean }[]; // 會發光的東西（檯燈、螢幕）：遊戲裡疊一圈柔光
   wallStyle?: 'paper' | 'tile';          // 牆面：壁紙（預設）或磁磚（浴室）
   rugs?: (Rect & { color: 'warm' | 'blue' | 'cream' | 'face' | 'gray' })[];  // face＝次臥的臉形造型地墊、gray＝廁所的灰色腳踏墊
   exits: Exit[];
@@ -55,9 +59,19 @@ export const ROOMS: Record<string, RoomDef> = {
   living: {
     id: 'living', name: '客廳', w: 309, h: 270, face: 52, floor: 'woodGray',
     vwalls: [{ x: 108, y1: 8, y2: 262, gaps: [{ from: 183, to: 214 }] }],
+    wallDecor: [
+      { kind: 'outlet', x: 26, w: 6 }, { kind: 'outlet', x: 40, w: 6 },
+      { kind: 'switch', side: 'e', x: 157, w: 7, area: { x: 108, y: 0, w: 201, h: 270 } },  // 客廳的燈：電視右邊
+      { kind: 'switch', side: 'w', wx: 108, x: 215, w: 7, area: { x: 0, y: 0, w: 108, h: 270 } }, // 廚房的燈：隔牆的客廳那一面、電器矮櫃旁
+    ],
+    lights: [
+      { x: 285, y: 115, r: 34, color: 0x8ab8ff, flicker: true },   // 電視
+      { x: 273, y: 88, r: 8, color: 0x7fd4ff },                    // Wii 的藍燈
+      { x: 154, y: 234, r: 8, color: 0xffb84a },                   // 電鍋的保溫燈
+    ],
     exits: [
       { id: 'backBalcony', side: 'n', from: 66, to: 98, kind: 'metal', seal: 'ch2', label: '後陽台' },
-      { id: 'frontBalcony', side: 'n', from: 116, to: 286, kind: 'glass', seal: 'ch3', label: '落地窗' },
+      { id: 'frontBalcony', side: 'n', from: 116, to: 286, kind: 'glass', label: '落地窗' },  // 前陽台不開放進入
       { id: 'toHall', side: 'e', from: 168, to: 196, target: { room: 'hall', exit: 'toLiving' } },
       { id: 'front', side: 's', from: 232, to: 266, kind: 'front', seal: 'ch1', label: '大門' },
     ],
@@ -98,11 +112,18 @@ export const ROOMS: Record<string, RoomDef> = {
   // ── 主臥（約 4.8×3.4 m）：左大床（上方床頭櫃）、床的左邊是窗戶、上方雙人電腦桌、
   //    右上衣櫃、右下全身鏡，門在下方 ──
   master: {
-    id: 'master', name: '主臥', w: 272, h: 232, face: 52, floor: 'woodGray', wallTone: 'cream',
+    id: 'master', name: '主臥', w: 272, h: 232, face: 52, floor: 'woodGray',
     sideWindows: [{ side: 'w', from: 58, to: 176, curtain: 'blue' }],   // 窗戶和床一樣長
     wallDecor: [
       { kind: 'outlet', x: 102, w: 6 }, { kind: 'outlet', x: 113, w: 6 },
-      { kind: 'glow', x: 160, w: 44 }, { kind: 'switch', x: 210, w: 7 },
+      { kind: 'glow', x: 160, w: 44 }, { kind: 'switch', side: 's', x: 166, w: 7 },   // 開關在進門左手邊
+    ],
+    lights: [
+      { x: 35, y: 60, r: 26, color: 0xffd090 },                    // 床頭的球形小燈
+      { x: 175, y: 60, r: 30, color: 0xfff0c0 },                   // 螢幕燈
+      { x: 147, y: 65, r: 18, color: 0xa8d0ff, flicker: true },    // 白色螢幕
+      { x: 175, y: 65, r: 20, color: 0x8ab8ff, flicker: true },    // 主螢幕
+      { x: 197, y: 65, r: 16, color: 0xc8dcff, flicker: true },    // 副螢幕
     ],
     exits: [{ id: 'toHall', side: 's', from: 176, to: 204, target: { room: 'hall', exit: 'toMaster' } }],
     props: [
@@ -123,7 +144,11 @@ export const ROOMS: Record<string, RoomDef> = {
   second: {
     id: 'second', name: '次臥', w: 154, h: 196, face: 52, floor: 'woodGray', wallTone: 'cream',
     windows: [{ x: 58, w: 46, style: 'zebra' }],
-    wallDecor: [{ kind: 'ac', x: 28, w: 34 }],
+    wallDecor: [{ kind: 'ac', x: 64, w: 34 },{ kind: 'switch', x: 56, w: 7, side: 's' },{ kind: 'outlet', x: 116, w: 6 }],
+    lights: [
+      { x: 56, y: 69, r: 22, color: 0xffd090 },                    // 床尾小桌上的檯燈
+      { x: 26, y: 148, r: 6, color: 0x5fd38a },                    // 除濕機的綠燈
+    ],
     rugs: [{ x: 61, y: 137, w: 42, h: 22, color: 'face' }],
     exits: [{ id: 'toHall', side: 's', from: 29, to: 53, target: { room: 'hall', exit: 'toSecond' } }],
     props: [
@@ -141,6 +166,7 @@ export const ROOMS: Record<string, RoomDef> = {
   //    下方玻璃隔間是淋浴間（白色置物架），隔間門口前一塊灰色腳踏墊；門在左牆 ──
   bath: {
     id: 'bath', name: '廁所', w: 129, h: 196, face: 52, floor: 'bath', wallStyle: 'tile',
+    wallDecor: [{ kind: 'switch', side: 'w', x: 108, w: 7 }],   // 開關在門的右邊
     floors: [{ x: 0, y: 146, w: 129, h: 50, floor: 'bathDark' }],
     hwalls: [{ y: 146, x1: 8, x2: 121, face: 8, gaps: [{ from: 33, to: 62 }], glass: true }],
     rugs: [{ x: 31, y: 127, w: 33, h: 12, color: 'gray' }],
@@ -158,5 +184,5 @@ export const ROOMS: Record<string, RoomDef> = {
   },
 };
 
-// 封條：完成節點 → 顯示的科目
+// 未開放的門：完成節點 → 互動台詞裡顯示的科目
 export const SEAL_LABEL: Record<string, string> = { ch1: '第一科', ch2: '第二科', ch3: '第三科', ch4: '第四科' };

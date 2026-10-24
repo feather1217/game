@@ -599,7 +599,7 @@ export const HOME_LOOKS: Record<string, Line[]> = {
   closet: [{ text: '〔衣櫃塞得滿滿的。粉紅色的那幾件不是你的，你的被擠到最旁邊。〕' }],
   mirror: [{ text: '〔全身鏡。鏡子裡的你，頭髮還是當兵的長度。〕' }],
   fan: [{ text: '〔白色立扇。開著冷氣還開電扇，是這個家的基本配備。〕' }],
-  bedSecond: [{ text: '〔灰色格紋床單上躺著一條紅色長抱枕。床尾的小桌上有一盞檯燈。〕' }],
+  bedSecond: [{ text: '〔灰色格紋床單鋪得整整齊齊。床尾的小桌上有一盞檯燈。〕' }],
   dehumid: [{ text: '〔除濕機的水箱已經滿了。〕' }],
   rack: [{ text: '〔曬衣架上蓋著灰色和條紋的布。〕' }],
   wardrobeS: [{ text: '〔米白色的開放式衣櫃，左邊有一條紅邊。衣服塞得滿滿的。〕' }],
@@ -612,12 +612,12 @@ export const HOME_LOOKS: Record<string, Line[]> = {
   bathtrash: [{ text: '〔腳踩式垃圾桶。踩一下，蓋子彈開，又關上。〕' }],
 };
 
-// 封條（data/rooms.ts 門的 seal）。{label} 會換成「第一科」之類，{door} 換成門的名稱
+// 未開放的門（data/rooms.ts 門的 seal）互動時的台詞。{label} 會換成「第一科」之類，{door} 換成門的名稱
 export const sealLook: Line[] = [
-  { text: '〔{door}貼著退伍輔導局的封條：「本區域依規定暫停開放，{label}合格後解封。」〕' },
+  { text: '〔{door}：本區域依規定暫停開放，{label}合格前不得進入。〕' },
 ];
 export const doorSealLook: Line[] = [
-  { text: '〔大門貼著封條：「受評人於評估期間不得外出，{label}合格後解封。」〕' },
+  { text: '〔大門：受評人於評估期間不得外出，{label}合格前不得離開。〕' },
   { who: PLAYER, text: '……這是我家耶。' },
 ];
 

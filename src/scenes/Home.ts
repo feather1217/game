@@ -10,6 +10,7 @@ import { openSqlConsole } from '../ui/sqlConsole';
 import { showViewer } from '../ui/viewer';
 import { punish } from '../ui/punishWheel';
 import { setupCamera, ZOOM } from '../systems/display';
+import { playPropFx } from '../systems/propFx';
 import { playMusic, sfx } from '../systems/audio';
 import { CLUES } from '../data/art';
 import { ROOMS, RoomDef, Exit, SEAL_LABEL } from '../data/rooms';
@@ -32,6 +33,10 @@ export interface HomeData { room?: string; door?: string }
 //   客廳沙發（遙控器）→ 客廳電視旁的 Wii（看圖找四位數 → 磁片）→ 主臥電腦（SQL → 稽核報告）
 //   → 次臥儲物櫃字母鎖（報告頁尾二進位 → 錄影帶）→ 收假記憶＋選擇 1 → 結算
 // 進度存在 done：ch1.intro / ch1.remote / ch1.wii / ch1.sql / ch1.drawer / ch1.memory / ch1
+
+// 關燈後的暗度（0＝不變、1＝全黑）
+const DARK = 0.85;
+
 export class Home extends Phaser.Scene {
   dlg!: Dialogue;
   inv!: Inventory;
@@ -56,6 +61,84 @@ export class Home extends Phaser.Scene {
     setFlag('homeRoom', this.room.id);
   }
 
+  // HD-2D 光影：窗戶照進來的光束（慢慢呼吸）、側窗光裡的灰塵、檯燈和螢幕的柔光
+  private addLighting(d: RoomDef) {
+    if (!this.textures.exists('glow')) {
+      const tex = this.textures.createCanvas('glow', 64, 64)!;
+      const g = tex.context.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      tex.context.fillStyle = g; tex.context.fillRect(0, 0, 64, 64); tex.refresh();
+    }
+    // 一開始就設成最暗的亮度，等延遲結束才開始呼吸（不然延遲期間會是全亮）
+    const breathe = (obj: Phaser.GameObjects.GameObject & { setAlpha(a: number): unknown }, lo: number, hi: number, ms: number) => {
+      obj.setAlpha(lo);
+      this.tweens.add({ targets: obj, alpha: hi, duration: ms, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: Math.random() * ms });
+    };
+    const floorTop = 8 + d.face;
+    // 光只照在地板上：用房間地板範圍當遮罩，超出牆壁的部分切掉
+    const maskShape = this.make.graphics({}, false);
+    maskShape.fillStyle(0xffffff).fillRect(16, floorTop, d.w - 32, d.h - 14 - floorTop);
+    const floorMask = maskShape.createGeometryMask();
+    const beam = (pts: number[], ms: number) => {
+      const g = this.add.graphics().setDepth(31).setBlendMode(Phaser.BlendModes.ADD).setMask(floorMask);
+      const poly: Phaser.Geom.Point[] = [];
+      for (let i = 0; i < pts.length; i += 2) poly.push(new Phaser.Geom.Point(pts[i], pts[i + 1]));
+      g.fillStyle(0xffc890, 1).fillPoints(poly, true);
+      breathe(g, 0.05, 0.11, ms);
+    };
+    // 上牆的落地窗：光往右下斜斜照進來
+    d.exits.filter(e => e.side === 'n' && e.kind === 'glass').map(e => [e.from, e.to - e.from])
+      .concat((d.windows ?? []).filter(w => w.style !== 'zebra').map(w => [w.x, w.w]))
+      .forEach(([x, w]) => beam([x, floorTop, x + w, floorTop, x + w + 60, floorTop + 100, x + 50, floorTop + 100], 4200));
+    // 斑馬簾的窗：光被葉片切成一條一條，短短地落在窗下
+    (d.windows ?? []).filter(w => w.style === 'zebra').forEach(w => {
+      for (let k = 0; k < 5; k++) {
+        const y0 = floorTop + k * 7, y1 = y0 + 3.5, dx0 = (y0 - floorTop) * 0.35, dx1 = (y1 - floorTop) * 0.35;
+        beam([w.x + dx0, y0, w.x + w.w + dx0, y0, w.x + w.w + dx1, y1, w.x + dx1, y1], 4200);
+      }
+    });
+    // 左右牆的窗戶：光橫著照進房間、越遠越往下偏，光裡飄著灰塵
+    (d.sideWindows ?? []).forEach(sw => {
+      const west = sw.side === 'w', x0 = west ? 16 : d.w - 16, dx = west ? 75 : -75;
+      beam([x0, sw.from, x0, sw.to, x0 + dx, sw.to + 34, x0 + dx, sw.from + 34], 5200);
+      this.add.particles(0, 0, 'px', {
+        x: { min: Math.min(x0, x0 + dx), max: Math.max(x0, x0 + dx) }, y: { min: sw.from + 6, max: sw.to + 20 },
+        lifespan: 7000, frequency: 520, quantity: 1,
+        speedX: { min: -2, max: 2 }, speedY: { min: -2, max: 2 },
+        scale: 0.5, alpha: { start: 0.7, end: 0 }, blendMode: 'ADD', tint: 0xffe0b0,
+      }).setDepth(32);
+    });
+    // 檯燈、螢幕：一圈柔光，螢幕會微微閃
+    (d.lights ?? []).forEach(l => {
+      const img = this.add.image(l.x, l.y, 'glow').setDepth(31).setBlendMode(Phaser.BlendModes.ADD).setTint(l.color).setScale((l.r * 2) / 64);
+      if (l.flicker) breathe(img, 0.22, 0.34, 900 + Math.random() * 700); else breathe(img, 0.35, 0.45, 3000);
+    });
+  }
+
+  // 電燈開關：按一下那盞燈管的範圍暗下來（窗外夕陽、檯燈、螢幕的光還在），再按一下亮回來；每個開關各自記住
+  private addSwitches(d: RoomDef) {
+    (d.wallDecor ?? []).filter(dc => dc.kind === 'switch').forEach((dc, i) => {
+      const key = `lightsOff.${d.id}.${i}`;
+      const a = dc.area ?? { x: 0, y: 0, w: d.w, h: d.h };
+      const dark = this.add.rectangle(a.x, a.y, a.w, a.h, 0x0a0c1e, 1).setOrigin(0).setDepth(30.5).setAlpha(getFlag<boolean>(key) ? DARK : 0);
+      const mid = dc.x + dc.w / 2;
+      // 站在哪裡按得到：開關前面一點的地板
+      const spot = dc.side === 's' ? { x: mid, y: d.h - 20, ay: d.h - 24 }
+        : dc.side === 'w' ? { x: (dc.wx ? dc.wx + 4 : 16) + 8, y: mid + 6, ay: mid - 6 }
+        : dc.side === 'e' ? { x: (dc.wx ? dc.wx - 4 : d.w - 16) - 8, y: mid + 6, ay: mid - 6 }
+        : { x: mid, y: 8 + d.face + 6, ay: 8 + d.face - 26 };
+      this.interactables.push({
+        x: spot.x, y: spot.y, label: '開關', ay: spot.ay,
+        fn: () => {
+          const off = !getFlag<boolean>(key);
+          setFlag(key, off);
+          sfx('switch');
+          this.tweens.add({ targets: dark, alpha: off ? DARK : 0, duration: 120 });
+        },
+      });
+    });
+  }
+
   create() {
     setCheckpoint('Home');
     setupCamera(this);
@@ -73,35 +156,35 @@ export class Home extends Phaser.Scene {
     const solids: Phaser.GameObjects.Zone[] = wallRects(d).map(rc => this.zone(rc.x, rc.y, rc.w, rc.h, true));
 
     // 家具
-    const put = (x: number, y: number, key: string, base: number, label?: string, fn?: () => void) => {
+    const put = (x: number, y: number, key: string, base: number, label?: string, fn?: (img: Phaser.GameObjects.Image) => void) => {
       const { img, zone } = prop(this, x, y, key, base);
       if (zone) solids.push(zone);
       if (fn) this.interactables.push({
         x, y: zone ? zone.y + zone.height / 2 + 2 : y + img.displayHeight / 2 + 6,
-        label: label ?? key, fn, ay: y - img.displayHeight / 2 - 8,
+        label: label ?? key, fn: () => fn(img), ay: y - img.displayHeight / 2 - 8,
       });
       return img;
     };
-    d.props.forEach(p => put(p.x, p.y, p.key, p.base ?? 0.6, p.act, p.act ? () => this.act(p.act!) : undefined));
+    d.props.forEach(p => put(p.x, p.y, p.key, p.base ?? 0.6, p.act, p.act ? img => this.act(p.act!, img) : undefined));
 
-    // 門：封住的貼封條擋起來；打開的放一個看不見的感應區，走進去就換房間
+    // 門：還沒開放的擋起來；打開的放一個看不見的感應區，走進去就換房間
     const exitZones: { zone: Phaser.GameObjects.Zone; exit: Exit }[] = [];
     d.exits.forEach(e => {
       const sealed = !!e.seal && !isDone(e.seal);
       const r = this.exitRect(e);
       if (sealed) {
+        // 還沒開放的門：不貼東西，擋住，互動時說不得進入
         solids.push(this.zone(r.x, r.y, r.w, r.h, true));
         const sp = this.sealPos(e);
-        const img = put(sp.x, sp.y, 'seal', 0);
-        img.setScale(Math.min(0.5, (e.to - e.from + 10) / img.width)); // 封條寬度配合門寬
-        if (e.side === 'e' || e.side === 'w') img.setAngle(90);
         const label = SEAL_LABEL[e.seal!] ?? '';
         const lines = (e.kind === 'front' ? doorSealLook : sealLook)
           .map(l => ({ ...l, text: l.text.replace('{label}', label).replace('{door}', e.label ?? '門口') }));
         const ip = this.insidePoint(e, 10);
-        this.interactables.push({ x: ip.x, y: ip.y, label: '封條', fn: () => this.look(lines), ay: sp.y - 16 });
+        this.interactables.push({ x: ip.x, y: ip.y, label: e.label ?? '門', fn: () => this.look(lines), ay: sp.y - 16 });
       } else if (e.target) {
         exitZones.push({ zone: this.zone(r.x, r.y, r.w, r.h, false), exit: e });
+      } else {
+        solids.push(this.zone(r.x, r.y, r.w, r.h, true));   // 沒有通往哪裡的門（前陽台落地窗）：一直擋著
       }
     });
 
@@ -118,6 +201,8 @@ export class Home extends Phaser.Scene {
       speedX: { min: -1, max: 3 }, speedY: { min: -3, max: 1 },
       scale: 0.5, alpha: { start: 0.6, end: 0 }, blendMode: 'ADD', tint: 0xffd8a0,
     }).setDepth(32));
+    this.addLighting(d);
+    this.addSwitches(d);
     if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.8, 0.3);
 
     // 左上角：科目＋房間名稱（進房間時淡入一下）
@@ -179,7 +264,7 @@ export class Home extends Phaser.Scene {
     }
   }
 
-  // 封條圖放的位置
+  // 門的位置（互動提示箭頭用）
   private sealPos(e: Exit) {
     const d = this.room, mid = (e.from + e.to) / 2;
     switch (e.side) {
@@ -230,14 +315,20 @@ export class Home extends Phaser.Scene {
     return this.guarded(() => this.dlg.run(lines));
   }
 
-  // 家具互動：謎題用專屬處理，其他找 HOME_LOOKS 的台詞
-  act(id: string) {
+  // 家具互動：謎題用專屬處理，其他先播小動畫（水龍頭流水、沖馬桶…，見 systems/propFx.ts）再說 HOME_LOOKS 的台詞
+  act(id: string, img?: Phaser.GameObjects.Image) {
     switch (id) {
       case 'sofa': return this.sofa();
       case 'wii': return this.wii();
       case 'pc': return this.pc();
       case 'storage': return this.drawer();
-      default: return HOME_LOOKS[id] ? this.look(HOME_LOOKS[id]) : undefined;
+      default:
+        if (!HOME_LOOKS[id]) return;
+        return this.guarded(async () => {
+          const ms = playPropFx(this, id, img);
+          if (ms) await new Promise(res => this.time.delayedCall(Math.min(ms, 900), res));
+          await this.dlg.run(HOME_LOOKS[id]);
+        });
     }
   }
 

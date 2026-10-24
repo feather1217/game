@@ -6,7 +6,8 @@ import { THEMES, ThemeId, Theme, Track } from '../data/music';
 // - 瀏覽器規定要使用者先互動才能發聲，所以第一次按鍵／點擊前只會記住「想播哪首」。
 // - 靜音狀態存在 localStorage；分頁切到背景時自動暫停。
 
-export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'stamp' | 'spin' | 'pickup' | 'verdict' | 'hit' | 'encounter' | 'door';
+export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'stamp' | 'spin' | 'pickup' | 'verdict' | 'hit' | 'encounter' | 'door'
+  | 'water' | 'flush' | 'strum' | 'fridge' | 'wind' | 'lid' | 'switch';
 
 const MUTE_KEY = 'retire-bureau:muted';
 const MUSIC_VOL = 0.32;
@@ -167,6 +168,21 @@ function hit(dest: AudioNode, t0: number, vol: number, dur = 0.04, hp = 6000) {
   src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
 }
 
+// 持續的雜訊（水聲、風聲、沖水）：濾波器決定音色，freqEnd 可以讓音色慢慢變
+function wash(dest: AudioNode, t0: number, dur: number, vol: number, type: BiquadFilterType, freq: number, q = 1, freqEnd?: number) {
+  const c = ctx!;
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = noiseBuf; src.loop = true;
+  f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t0);
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.08);
+  g.gain.setValueAtTime(vol, t0 + dur * 0.75);
+  g.gain.linearRampToValueAtTime(0, t0 + dur);
+  src.connect(f).connect(g).connect(dest);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
+
 // ── 音效 ──
 export function sfx(name: SfxName) {
   if (!ctx || ctx.state !== 'running') return;
@@ -218,6 +234,37 @@ export function sfx(name: SfxName) {
     case 'stamp': // 蓋章：悶響＋紙聲
       tone(d, 'sine', 140, t, 0.16, 0.6, 45);
       hit(d, t, 0.5, 0.09, -1800);
+      break;
+    case 'water': // 水龍頭：嘩啦水聲＋幾滴水珠
+      tone(d, 'square', 300, t, 0.025, 0.06);
+      wash(d, t + 0.03, 1.4, 0.2, 'bandpass', 2200, 0.7);
+      for (let i = 0; i < 8; i++) tone(d, 'sine', 1200 + Math.random() * 1200, t + 0.1 + Math.random() * 1.2, 0.03, 0.05, 700);
+      break;
+    case 'flush': // 沖馬桶：按鈕喀一聲，水聲由高往低捲下去
+      tone(d, 'square', 280, t, 0.03, 0.08);
+      wash(d, t + 0.05, 1.7, 0.3, 'lowpass', 2600, 1, 300);
+      [0.5, 0.8, 1.1].forEach(dt => tone(d, 'sine', 180, t + dt, 0.12, 0.06, 90));
+      break;
+    case 'strum': // 吉他：G 和弦刷下去
+      [196, 247, 294, 392, 494, 784].forEach((f, i) => tone(d, 'triangle', f, t + i * 0.028, 1.0, 0.08));
+      break;
+    case 'fridge': // 冰箱：開門喀、低低的嗡嗡聲、關門的悶響
+      tone(d, 'square', 320, t, 0.03, 0.08);
+      tone(d, 'sine', 98, t + 0.05, 1.0, 0.06);
+      wash(d, t + 0.05, 0.9, 0.04, 'lowpass', 500);
+      hit(d, t + 1.1, 0.35, 0.08, -700);
+      break;
+    case 'wind': // 電扇、除濕機：呼呼的風聲
+      wash(d, t, 1.3, 0.16, 'lowpass', 700, 0.8);
+      break;
+    case 'switch': // 電燈開關：清脆的喀
+      tone(d, 'square', 1500, t, 0.012, 0.08);
+      hit(d, t, 0.25, 0.025, 3000);
+      break;
+    case 'lid': // 腳踩垃圾桶：踩下去喀、蓋子彈開又關上
+      tone(d, 'square', 260, t, 0.03, 0.08);
+      hit(d, t + 0.02, 0.2, 0.05, 2000);
+      hit(d, t + 0.35, 0.4, 0.07, -900);
       break;
   }
 }
