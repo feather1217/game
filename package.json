@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "hash": "node scripts/hash.mjs",
     "vault": "node scripts/vault.mjs",
-    "binary": "node scripts/binary.mjs"
+    "binary": "node scripts/binary.mjs",
+    "book": "node scripts/book.mjs"
   },
   "dependencies": {
     "phaser": "3.80.1",

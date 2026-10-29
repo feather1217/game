@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TS, W } from '../config';
-import { getCheckpoint } from '../systems/flags';
+import { getCheckpoint, markDone } from '../systems/flags';
 import { CHAR_SHEETS, CharSheet, DIRS, Dir, animKey } from '../data/sprites';
 import { ART, ART_SCALE } from '../data/art';
 import { ZOOM } from '../systems/display';
@@ -74,8 +74,11 @@ export class Boot extends Phaser.Scene {
     mk('glow', 20, 20, g => { g.fillStyle(0xffe08a, 0.25).fillCircle(10, 10, 10); g.fillStyle(0xffe08a, 0.35).fillCircle(10, 10, 6); });
 
     // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）。
-    // 開發模式（npm run dev）可以用 ?scene=Home 直接跳到某個場景；正式版沒有這個捷徑
-    const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('scene') : null;
+    // 開發模式（npm run dev）可以用 ?scene=Home 直接跳到某個場景；正式版沒有這些捷徑
+    const params = new URLSearchParams(location.search);
+    const forced = import.meta.env.DEV ? params.get('scene') : null;
+    // 開發用：?ch=2 直接從第二科開始（把序幕和第一科標成完成）
+    if (import.meta.env.DEV && params.get('ch') === '2') ['prologue', 'ch1.intro', 'ch1.drawer', 'ch1.memory', 'ch1'].forEach(markDone);
     this.scene.start(forced && this.scene.get(forced) ? forced : getCheckpoint() ?? 'Entry');
   }
 

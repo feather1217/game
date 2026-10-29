@@ -8,7 +8,7 @@ import { setupCamera } from '../systems/display';
 import { playMusic } from '../systems/audio';
 import { wipLines, wipRestartPrompt, wipRestartOptions } from '../data/story';
 
-// 暫時的終點：第二科做好之前，第一科結束會停在這裡
+// 暫時的終點：第三科做好之前，第二科過關出門會停在這裡
 export class Wip extends Phaser.Scene {
   dlg!: Dialogue;
   constructor() { super('Wip'); }

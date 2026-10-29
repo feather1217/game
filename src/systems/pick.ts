@@ -3,6 +3,7 @@ import { punish } from '../ui/punishWheel';
 import { showViewer } from '../ui/viewer';
 import { CLUES } from '../data/art';
 import { sfx } from './audio';
+import { bump } from './book';
 
 // 小選單：跳選擇題 → 播回應 →（可選）跳一張圖 →（可選）懲罰轉盤。台詞寫在 data/story.ts。
 
@@ -24,6 +25,7 @@ export async function runPick(dlg: Dialogue, m: PickMenu): Promise<number> {
     if (o.view.after) await dlg.run(o.view.after);
   }
   if (o.punish) {
+    bump('insist');
     sfx('wrong');
     for (let n = 0; n < (o.times ?? 1); n++) await punish();
   }

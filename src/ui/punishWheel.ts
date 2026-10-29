@@ -2,6 +2,7 @@ import { isolateKeys } from './controls';
 import { PUNISHMENTS, WHEEL_COLORS } from '../data/punishments';
 import { nextPunishNo } from '../systems/flags';
 import { sfx } from '../systems/audio';
+import { bump } from '../systems/book';
 
 // 懲罰轉盤（像素風）：答錯／失敗時呼叫 await punish()。
 // 轉盤在 120×120 的小畫布上逐像素畫，再整數倍放大；轉動時每幀重畫，像素永遠對齊格線。
@@ -29,6 +30,7 @@ export function punish(): Promise<void> {
   return new Promise(res => {
     const items = PUNISHMENTS;
     const no = nextPunishNo();
+    bump('punish');
     // 放大倍率：整數倍，桌機 3 倍、小螢幕 2 倍
     const room = Math.min(window.innerWidth - 60, window.innerHeight - 250);
     const k = room >= N * 3 ? 3 : 2;

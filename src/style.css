@@ -179,6 +179,72 @@ body{
 @keyframes shake-px{0%{transform:translate(-6px,0)}20%{transform:translate(6px,3px)}40%{transform:translate(-6px,-3px)}60%{transform:translate(3px,0)}80%{transform:translate(-3px,0)}100%{transform:none}}
 @keyframes fadein{from{opacity:0}}
 @keyframes popin{from{transform:scale(.92);opacity:0}}
+
+/* 役期紀錄冊（成就小書，見 ui/book.ts）：軍綠封面、米白紙頁、紅綠公文章 */
+.book{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.82);padding:16px;box-sizing:border-box;outline:none;animation:fadein .12s steps(2)}
+.book .box{width:min(100%,760px);max-height:100%;display:flex;flex-direction:column;background:#efe6d2;
+  box-shadow:var(--px-frame);font-family:var(--font-disp);color:#2a2620;animation:pop-px .2s steps(3);overflow:hidden}
+.book .head{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#4a5a2e;
+  color:#f3ead8;font-size:1rem;letter-spacing:.12em;box-shadow:inset 0 -3px 0 #2f3a1c}
+.book .head .x{background:none;border:none;color:#f3ead8;font-size:1.3rem;cursor:pointer;padding:0 4px;line-height:1}
+.book .tabs{display:flex;gap:4px;padding:8px 12px 0;background:#e2d6bc}
+.book .tabs button{font-family:var(--font-disp);font-size:.85rem;border:none;cursor:pointer;padding:6px 12px;
+  background:#cbbd9e;color:#5a5040;box-shadow:inset -2px -2px 0 #a8987a}
+.book .tabs button.on{background:#efe6d2;color:#2a2620;box-shadow:none}
+.book .status{padding:8px 14px 0;font-size:.8rem;color:#7a6e58;min-height:1.2em}
+.book .body{overflow:auto;padding:10px 14px 16px}
+.book .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.book .grid.sorted .pg{animation:pop-px .3s steps(3) backwards}
+.book .pg{position:relative;background:#fbf6ea;padding:12px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(42,38,32,.25);min-height:120px}
+.book .pg .date{font-size:.78rem;color:#8a3a2a;letter-spacing:.06em}
+.book .pg .t{font-size:1rem;color:#2a2620}
+.book .pg img{width:100%;height:auto;display:block;box-shadow:0 0 0 2px #2a2620}
+.book .pg .txt{font-family:var(--font-body);font-size:.85rem;line-height:1.6;white-space:pre-wrap}
+.book .pg .stamp{align-self:flex-end;font-size:.72rem;color:#c8323f;border:2px solid #c8323f;padding:2px 6px;
+  transform:rotate(-4deg);margin-top:auto}
+.book .pg.locked{background:repeating-linear-gradient(45deg,#ece2cc 0 8px,#e6dbc2 8px 16px)}
+.book .pg.locked .q{font-size:1.3rem;letter-spacing:.3em;color:#9a8c70}
+.book .pg.locked .hint{font-family:var(--font-body);font-size:.85rem;line-height:1.6;color:#4a4236}
+.book .pg.locked .seal{position:absolute;top:8px;right:8px;font-size:.72rem;color:#c8323f;border:2px solid #c8323f;
+  padding:1px 5px;transform:rotate(8deg)}
+.book .pg.locked .wait{font-size:.75rem;color:#9a8c70;margin-top:auto}
+.book .pg.locked button{margin-top:auto;align-self:flex-start;font-family:var(--font-disp);font-size:.85rem;color:#fff;
+  border:none;cursor:pointer;padding:6px 12px;background:var(--stamp);box-shadow:var(--px-ok)}
+.book .pg.last{background:#2a2620;color:#f3ead8;box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(42,38,32,.25)}
+.book .pg.last .t{color:#f3ead8}
+.book .pg.last .place{font-size:1.6rem;letter-spacing:.2em;color:#ffd36b}
+.book .pg.last .date{color:#ffd36b}
+.book .pg.last.blank{background:#fbf6ea;color:#9a8c70;box-shadow:0 0 0 2px #9a8c70}
+.book .pg.last.blank .t{color:#9a8c70}
+.book .pg.last .hint{font-family:var(--font-body);font-size:.85rem}
+.book .awards{display:flex;flex-direction:column;gap:6px}
+.book .awards .row{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:10px;
+  background:#fbf6ea;padding:8px 10px;box-shadow:0 0 0 2px #2a2620}
+.book .awards .kind{grid-row:1/3;align-self:center;text-align:center;font-size:.8rem;padding:4px 0;border:2px solid #9a8c70;color:#9a8c70}
+.book .awards .row.green .kind{border-color:#3f7a3a;color:#3f7a3a}
+.book .awards .row.red .kind{border-color:#c8323f;color:#c8323f}
+.book .awards .t{font-size:.92rem}
+.book .awards .d{font-family:var(--font-body);font-size:.8rem;color:#5a5040}
+.book .awards .row.none .t,.book .awards .row.none .d{color:#9a8c70}
+@media (max-width:520px){ .book{padding:8px} .book .grid{grid-template-columns:1fr} }
+
+/* 成就通知：右下角滑出一張小公文（像 Steam），同時好幾個往上疊 */
+.toasts{position:absolute;right:8px;bottom:8px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.award-toast{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;min-width:170px;
+  background:#efe6d2;color:#2a2620;font-family:var(--font-disp);box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(0,0,0,.35);
+  animation:toast-in .25s steps(4);pointer-events:none}
+.award-toast.out{animation:toast-out .3s steps(4) forwards}
+.award-toast .seal{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:.95rem;
+  color:#3f7a3a;border:2px solid #3f7a3a;transform:rotate(-8deg)}
+.award-toast.red .seal{color:#c8323f;border-color:#c8323f}
+.award-toast.page .seal{color:#8a3a2a;border-color:#8a3a2a}
+.award-toast .txt{display:flex;flex-direction:column;line-height:1.3}
+.award-toast small{font-size:.65rem;color:#7a6e58}
+.award-toast b{font-weight:normal;font-size:.9rem}
+@keyframes toast-in{from{transform:translateX(120%)}}
+@keyframes toast-out{to{transform:translateX(120%);opacity:0}}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important}}
 
 /* 手機直放：提示橫放；方向鍵和 A 鍵移到畫面下方，不要蓋住遊戲 */

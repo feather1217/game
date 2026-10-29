@@ -10,8 +10,8 @@ export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'sta
   | 'water' | 'flush' | 'strum' | 'fridge' | 'wind' | 'lid' | 'switch';
 
 const MUTE_KEY = 'retire-bureau:muted';
-const MUSIC_VOL = 0.32;
-const SFX_VOL = 0.5;
+const MUSIC_VOL = 0.24;
+const SFX_VOL = 0.95;
 const LOOKAHEAD = 0.15; // 秒：排程往前看多遠
 
 let ctx: AudioContext | null = null;
@@ -189,7 +189,7 @@ export function sfx(name: SfxName) {
   const t = ctx.currentTime + 0.005, d = sfxBus;
   switch (name) {
     case 'blip': // 打字機
-      tone(d, 'square', 620 + Math.random() * 60, t, 0.025, 0.08);
+      tone(d, 'square', 620 + Math.random() * 60, t, 0.025, 0.042);
       break;
     case 'select':
       tone(d, 'square', 880, t, 0.04, 0.12);
@@ -237,12 +237,12 @@ export function sfx(name: SfxName) {
       break;
     case 'water': // 水龍頭：嘩啦水聲＋幾滴水珠
       tone(d, 'square', 300, t, 0.025, 0.06);
-      wash(d, t + 0.03, 1.4, 0.2, 'bandpass', 2200, 0.7);
+      wash(d, t + 0.03, 1.4, 0.4, 'bandpass', 2200, 0.7);
       for (let i = 0; i < 8; i++) tone(d, 'sine', 1200 + Math.random() * 1200, t + 0.1 + Math.random() * 1.2, 0.03, 0.05, 700);
       break;
     case 'flush': // 沖馬桶：按鈕喀一聲，水聲由高往低捲下去
       tone(d, 'square', 280, t, 0.03, 0.08);
-      wash(d, t + 0.05, 1.7, 0.3, 'lowpass', 2600, 1, 300);
+      wash(d, t + 0.05, 1.7, 0.5, 'lowpass', 2600, 1, 300);
       [0.5, 0.8, 1.1].forEach(dt => tone(d, 'sine', 180, t + dt, 0.12, 0.06, 90));
       break;
     case 'strum': // 吉他：G 和弦刷下去
@@ -251,11 +251,11 @@ export function sfx(name: SfxName) {
     case 'fridge': // 冰箱：開門喀、低低的嗡嗡聲、關門的悶響
       tone(d, 'square', 320, t, 0.03, 0.08);
       tone(d, 'sine', 98, t + 0.05, 1.0, 0.06);
-      wash(d, t + 0.05, 0.9, 0.04, 'lowpass', 500);
+      wash(d, t + 0.05, 0.9, 0.08, 'lowpass', 500);
       hit(d, t + 1.1, 0.35, 0.08, -700);
       break;
     case 'wind': // 電扇、除濕機：呼呼的風聲
-      wash(d, t, 1.3, 0.16, 'lowpass', 700, 0.8);
+      wash(d, t, 1.3, 0.32, 'lowpass', 700, 0.8);
       break;
     case 'switch': // 電燈開關：清脆的喀
       tone(d, 'square', 1500, t, 0.012, 0.08);

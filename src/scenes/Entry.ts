@@ -11,6 +11,7 @@ import { askText, askCode, isTouch } from '../ui/controls';
 import { punish } from '../ui/punishWheel';
 import { setupCamera } from '../systems/display';
 import { playMusic, sfx } from '../systems/audio';
+import { giveBook, award, bookEvent } from '../systems/book';
 import { CLERK_SHEET, idleFrame } from '../data/sprites';
 import { runPick, PickMenu } from '../systems/pick';
 import type { Line } from '../systems/dialogue';
@@ -21,7 +22,7 @@ import {
   checkinAsk, checkinTouch, checkinStamped, depositMissing, checkinPrompt, checkinWrong, checkinCancel, checkinRight,
   decoderLocked, decoderNoTicket, decoderUnstamped, decoderOn, decoderPrompt, decoderFail, decoderCancel, decoderResult,
   decoderNeedCode, decoderCodePrompt, decoderCodeWrong, decoderUnlocked, boardSticker, brawlIntro, brawlWin,
-  consoleEgg,
+  consoleEgg, bookGive,
 } from '../data/story';
 
 let eggShown = false;
@@ -292,6 +293,7 @@ export class Entry extends Phaser.Scene {
     });
 
     markDone('pro.brawl');
+    award('uncle');
     playMusic('bureau');
     this.cameras.main.fadeIn(300, 0, 0, 0);
     await tween({ targets: uncle, x: W / 2, y: 264, alpha: 0, duration: 700, ease: 'Sine.in', onUpdate: () => ysort(uncle) });
@@ -310,8 +312,12 @@ export class Entry extends Phaser.Scene {
     }
   }
 
-  finish() {
+  async finish() {
     this.busy = true;
+    await this.dlg.run(bookGive);
+    sfx('pickup');
+    giveBook();
+    bookEvent('prologue');
     markDone('prologue');
     setCheckpoint('Home');
     this.cameras.main.fadeOut(350, 0, 0, 0);

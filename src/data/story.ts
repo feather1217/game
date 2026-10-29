@@ -322,7 +322,7 @@ export const benchMenu: PickMenu = {
 
 // ── 解碼器啟用謎題：四個物件貼著不同顏色的財產標籤，照解碼器螢幕上的顏色順序（綠紅藍黃）輸入 ──
 // TODO 想換啟用碼：改這裡的數字，再跑 npm run hash -- decoderlock <綠紅藍黃四個數字>
-export const STICKER_NO = { green: '1', red: '1', blue: '2', yellow: '8' };
+export const STICKER_NO = { green: '1', red: '1', blue: '2', yellow: '9' };   // 1129＝交往第一天
 
 export const boardSticker: Line[] = [{ text: `〔公告欄右下角貼著一張[綠]綠色[/]的財產標籤：「[綠]No.${STICKER_NO.green}[/]」。〕` }];
 
@@ -532,9 +532,19 @@ export const consoleEgg = {
 // 刻意不給導覽與提示，讓他自己摸索；答錯一律跳懲罰轉盤。
 
 export const homeIntro: Line[] = [
+  { text: '〔門一關上，屋裡一片漆黑。〕' },
   { who: '小記（畫外）', text: '第一科，居家自理。評估受評人是否還記得這個家怎麼運作。' },
-  { who: '小記（畫外）', text: '本局不提供導覽。請自行探索。' },
+  { who: '小記（畫外）', text: '本局不提供導覽。不過，連燈都不會開的話，本局會很困擾。' },
 ];
+
+// 第一科：左上角的「評估項目」（只說要做什麼、不說怎麼做；做完一項換下一項）
+export const CH1_TASKS = {
+  light: '評估項目：恢復室內照明',
+  tv: '評估項目：恢復客廳娛樂設備運作',
+  disk: '評估項目：讀取來路不明的磁片',
+  report: '評估項目：處理稽核報告',
+  tape: '評估項目：播放錄影帶',
+};
 
 // 沙發
 export const sofaFind: Line[] = [
@@ -598,6 +608,12 @@ export const HOME_LOOKS: Record<string, Line[]> = {
   chair: [{ text: '〔人體工學椅。兩張，一人一張。坐起來比營舍的板凳舒服太多。〕' }],
   closet: [{ text: '〔衣櫃塞得滿滿的。粉紅色的那幾件不是你的，你的被擠到最旁邊。〕' }],
   mirror: [{ text: '〔全身鏡。鏡子裡的你，頭髮還是當兵的長度。〕' }],
+  // 不是家具的東西（rooms.ts 的 looks）
+  balcony: [{ text: '〔落地窗外是陽台和夕陽。窗上貼著一張小字條：「本區不在評估範圍內」。〕' }],
+  frames: [{ text: '〔牆上的相框。走廊的燈光照得剛剛好。〕' }],
+  windowMaster: [{ text: '〔淺藍色窗簾。外面的天空是橘色的，看起來還不想天黑。〕' }],
+  faceRug: [{ text: '〔臉形地墊。它一直在看你。〕' }],
+  bathMat: [{ text: '〔灰色腳踏墊，踩起來軟軟的。洗完澡請在這裡站好再出去。〕' }],
   fan: [{ text: '〔白色立扇。開著冷氣還開電扇，是這個家的基本配備。〕' }],
   bedSecond: [{ text: '〔灰色格紋床單鋪得整整齊齊。床尾的小桌上有一盞檯燈。〕' }],
   dehumid: [{ text: '〔除濕機的水箱已經滿了。〕' }],
@@ -704,15 +720,91 @@ export const choice1 = [
 ];
 
 export const chapter1End: Line[] = [
-  { who: '小記', text: '第一科通過。下一科在外面。先生，請移動你一年沒在跑的雙腿。' },
+  { who: '小記', text: '第一科通過。先別急著出門，第二科還在你家。' },
+];
+
+// 左上角的科目名稱
+export const CHAPTER_TITLES = { ch1: '第一科・居家自理能力', ch2: '第二科・實境搜查' };
+
+// ════════ 第二科・實境搜查（遊戲裡的家＝藏寶圖，見 data/hunt.ts） ════════
+
+export const huntIntro: Line[] = [
+  { who: '小記（畫外）', text: '第二科，實境搜查。' },
+  { who: '小記（畫外）', text: '贊助者在你家藏了一些證物。不是遊戲裡的家，是你現在坐著的這個家。' },
+  { who: '小記（畫外）', text: '遊戲裡發光的家具，就是現實中要搜查的地方。找到紙條，回來報告上面寫的東西。' },
+  { who: '小記（畫外）', text: '搜查期間請勿破壞公物。贊助者的東西也算公物。' },
+];
+// 開場小記說完後跳出的公文
+export const huntWarrantTitle = '搜查令';
+export const huntWarrant = `退伍輔導局　搜查令
+
+案　　由：受評人居家自理能力複查
+搜查範圍：受評人住所（現實中的那一個）
+應扣證物：紙條八張、拼圖八片
+執行方式：遊戲中發光之家具，即為現實中之搜查位置。
+　　　　　尋獲紙條後，回報其上內容。
+注意事項：拼圖請妥善保管，全數尋獲後拼成一張圖。
+
+局長（贊助者代理）`;
+export const huntHud = '證物 {n}/{all}・下一個在：{room}';
+export const huntArrow = '往這走';
+export const huntBanner = '證物 {n} / {all}　登記完成';
+// 走進目標所在的房間時（每個證物只說一次）
+export const huntHere: Line[] = [{ who: '小記（畫外）', text: '就是這個房間。發光的那件，請到現實中翻一翻。' }];
+// 每個證物找到後小記的評語（順序對應 data/hunt.ts；換藏寶點時一起改）
+export const huntFound: Line[][] = [
+  [{ who: '小記（畫外）', text: '床頭櫃。每天睡前最後看到的地方，竟然藏著證物。本局深表遺憾。' }],
+  [{ who: '小記（畫外）', text: '書桌右邊。每天坐在旁邊，從來沒發現。' }],
+  [{ who: '小記（畫外）', text: '次臥衣櫃。贊助者表示，那邊的衣服也該整理了。本局只是轉達。' }],
+  [{ who: '小記（畫外）', text: '沙發縫隙。第一科你已經掏過一次了。本局佩服你的耐心。' }],
+  [{ who: '小記（畫外）', text: '鞋櫃。請記得把鞋子擺回去。' }],
+  [{ who: '小記（畫外）', text: '冰箱。請不要順便吃東西。這是搜查，不是宵夜。' }],
+  [{ who: '小記（畫外）', text: '廁所收納櫃。本局不追問你在裡面待了多久。' }],
+  [{ who: '小記（畫外）', text: '白色鐵櫃。字母鎖第一科就開過了，證物卻一直在這裡。' }],
+];
+export const huntLook: Line[] = [{ text: '〔它在發光。現實中的它，好像藏著什麼。〕' }];
+export const huntPrompt = '請輸入紙條上的答案。';
+export const huntCancel: Line[] = [{ who: '小記（畫外）', text: '查無報告。請先去現實中搜查。' }];
+export const huntWrong: Line[] = [{ who: '小記（畫外）', text: '與證物不符。依規懲處。' }];
+export const huntRight: Line[] = [{ who: '小記（畫外）', text: '證物核對無誤。紙條旁邊應該還有一片拼圖，請一併保管。' }];
+export const huntNext: Line[] = [{ who: '小記（畫外）', text: '下一件證物在{room}。' }];
+// 第二科過關後，大門可以互動：出門前小記再確認一次
+export const frontDoorPrompt = '拼圖拼好了嗎？本局只問一次。';
+export const frontDoorOptions = [{ label: '拼好了，出發' }, { label: '再等等' }];
+export const huntDone: Line[] = [
+  { who: '小記（畫外）', text: '最後一件證物核對無誤。' },
+  { who: '小記（畫外）', text: '請把所有拼圖拼起來。拼好的圖，就是第三科的地點。' },
+  { who: '小記（畫外）', text: '大門已解封。拼好再出門。本局不受理拼一半就跑出去的受評人。' },
 ];
 
 // ════════ 施工中（第二科之後還沒做） ════════
 
 export const wipLines: Line[] = [
-  { who: '小記', text: '第二科施工中。本局預算由贊助者核撥，目前仍在審核。' },
+  { who: '小記', text: '第三科施工中。本局預算由贊助者核撥，目前仍在審核。' },
   { who: '小記', text: '建議受評人現在去跟她說聲謝謝。據傳可加速審核流程。' },
 ];
 
 export const wipRestartPrompt = '要從頭重新評估嗎？';
 export const wipRestartOptions = [{ label: '重新開始（清除存檔）' }, { label: '先不要' }];
+
+// ── 役期紀錄冊（成就小書）──
+// 序幕報到完成後，小記發給他（接在 checkinRight 後面）
+export const bookGive: Line[] = [
+  { who: '小記', text: '另外，這是您的《役期紀錄冊》。' },
+  { who: '小記', text: '贊助者表示，你們的第一年役期有部分紀錄尚未歸檔。評估每推進一段，本局就補歸檔一頁。' },
+  { who: '小記', text: '另附獎懲紀錄。您的一舉一動，本局都會記下來。' },
+  { text: '〔獲得《役期紀錄冊》。標題列多了一本冊子，隨時可以翻開。〕' },
+];
+
+export const BOOK_UI = {
+  title: '役期紀錄冊・第一年',
+  tabTime: '時間線',
+  tabAwards: '附錄：獎懲紀錄',
+  progress: '已歸檔 {n} / {all} 頁',
+  awardsProgress: '已核定 {n} / {all} 筆',
+  secret: '機密',
+  locked: '隨評估進度自動歸檔。',
+  next: '下一頁',
+  nextBlank: '本頁尚未發生。',
+  pending: '未核定',
+};

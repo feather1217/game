@@ -57,9 +57,11 @@ src/
     Boot.ts           產生佔位貼圖，依存檔點決定起始場景
     Entry.ts          序幕・入境大廳（報到口令、console 彩蛋）
     Transition.ts     結算公文轉場（可重複用，吃 TransitionData）
-    Home.ts           第一科・家
-    Wip.ts            暫時終點（第二科施工中，可清檔重來）
+    Home.ts           第一科・家、第二科・實境搜查（藏寶點在 data/hunt.ts）
+    Wip.ts            暫時終點（第三科施工中，可清檔重來）
 scripts/hash.mjs      產生答案雜湊
+scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/bookPages.ts（npm run book）
+                      小書：systems/book.ts（解鎖、bump/award）、ui/book.ts（介面）、data/awards.ts（獎懲紀錄）
 ```
 
 ---
@@ -119,7 +121,7 @@ scripts/hash.mjs      產生答案雜湊
   story.ts 的 `BATTLE`；耐心歸零跳懲罰轉盤；大叔殘血時出現必殺「打給贊助者」）→ 打贏後小記才繼續
   （說明口令寄存、核章）→ 解碼器核章後還要輸入**啟用碼**：
   螢幕顯示綠紅藍黃四色塊，大廳四個物件貼同色財產標籤（公告欄綠、販賣機紅、大頭貼機藍、垃圾桶黃），
-  照顏色順序輸入標籤號碼（目前 `1128`，數字在 story.ts 的 `STICKER_NO`）→
+  照顏色順序輸入標籤號碼（目前 `1129`＝交往第一天，數字在 story.ts 的 `STICKER_NO`）→
   F12 → Application → Local Storage 找「退伍輔導局・寄存物」，貼進解碼器得到明文 →
   回小記出示口令。佔位口令「本人自願接受評估」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
   序幕刻意不指向 Wii，Wii 留在第一科。

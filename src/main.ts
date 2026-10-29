@@ -11,6 +11,8 @@ import { Wip } from './scenes/Wip';
 import { resetSave } from './systems/flags';
 import { mountAudio } from './systems/audio';
 import { CANVAS_W, CANVAS_H, patchTextResolution } from './systems/display';
+import { ownsBook, onBookChange } from './systems/book';
+import { openBook } from './ui/book';
 
 // 網址加 ?reset → 清除存檔從頭玩，並把參數從網址拿掉（避免重新整理又被清一次）
 const params = new URLSearchParams(location.search);
@@ -23,6 +25,16 @@ if (params.has('reset')) {
 mountControls();
 mountAudio();
 patchTextResolution();
+mountBookButton();
+
+// 標題列的「役期紀錄冊」按鈕：拿到書（序幕結尾）才出現
+function mountBookButton() {
+  const btn = document.getElementById('bookBtn') as HTMLButtonElement;
+  const paint = () => { btn.hidden = !ownsBook(); };
+  paint();
+  onBookChange.push(paint);
+  btn.onclick = () => { btn.blur(); openBook(); };
+}
 
 function boot() {
   new Phaser.Game({

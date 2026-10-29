@@ -36,6 +36,7 @@ export interface RoomDef {
   sideWindows?: { side: 'w' | 'e'; from: number; to: number; curtain?: 'beige' | 'blue' }[]; // 左右牆的窗戶
   frames?: { x: number; w: number }[];   // 牆上相框
   lights?: { x: number; y: number; r: number; color: number; flicker?: boolean }[]; // 會發光的東西（檯燈、螢幕）：遊戲裡疊一圈柔光
+  looks?: (Rect & { act: string })[];   // 不是家具但可以調查的東西（窗戶、地墊、牆上的畫…）：範圍＋HOME_LOOKS 的台詞 id
   wallStyle?: 'paper' | 'tile';          // 牆面：壁紙（預設）或磁磚（浴室）
   rugs?: (Rect & { color: 'warm' | 'blue' | 'cream' | 'face' | 'gray' })[];  // face＝次臥的臉形造型地墊、gray＝廁所的灰色腳踏墊
   exits: Exit[];
@@ -59,6 +60,7 @@ export const ROOMS: Record<string, RoomDef> = {
   living: {
     id: 'living', name: '客廳', w: 309, h: 270, face: 52, floor: 'woodGray',
     vwalls: [{ x: 108, y1: 8, y2: 262, gaps: [{ from: 183, to: 214 }] }],
+    looks: [{ x: 116, y: 54, w: 170, h: 6, act: 'balcony' }],
     wallDecor: [
       { kind: 'outlet', x: 26, w: 6 }, { kind: 'outlet', x: 40, w: 6 },
       { kind: 'switch', side: 'e', x: 157, w: 7, area: { x: 108, y: 0, w: 201, h: 270 } },  // 客廳的燈：電視右邊
@@ -70,10 +72,10 @@ export const ROOMS: Record<string, RoomDef> = {
       { x: 154, y: 234, r: 8, color: 0xffb84a },                   // 電鍋的保溫燈
     ],
     exits: [
-      { id: 'backBalcony', side: 'n', from: 66, to: 98, kind: 'metal', seal: 'ch2', label: '後陽台' },
+      { id: 'backBalcony', side: 'n', from: 66, to: 98, kind: 'metal', seal: 'ch3', label: '後陽台' },
       { id: 'frontBalcony', side: 'n', from: 116, to: 286, kind: 'glass', label: '落地窗' },  // 前陽台不開放進入
       { id: 'toHall', side: 'e', from: 168, to: 196, target: { room: 'hall', exit: 'toLiving' } },
-      { id: 'front', side: 's', from: 232, to: 266, kind: 'front', seal: 'ch1', label: '大門' },
+      { id: 'front', side: 's', from: 232, to: 266, kind: 'front', seal: 'ch2', label: '大門' },
     ],
     props: [
       // 廚房
@@ -99,6 +101,7 @@ export const ROOMS: Record<string, RoomDef> = {
   hall: {
     id: 'hall', name: '走廊', w: 167, h: 106, face: 44, floor: 'woodGray',
     frames: [{ x: 80, w: 16 }, { x: 104, w: 12 }],
+    looks: [{ x: 80, y: 46, w: 36, h: 6, act: 'frames' }],
     exits: [
       { id: 'toLiving', side: 'w', from: 62, to: 90, target: { room: 'living', exit: 'toHall' } },
       { id: 'toSecond', side: 'n', from: 29, to: 57, kind: 'door', target: { room: 'second', exit: 'toHall' } },
@@ -114,6 +117,7 @@ export const ROOMS: Record<string, RoomDef> = {
   master: {
     id: 'master', name: '主臥', w: 272, h: 232, face: 52, floor: 'woodGray',
     sideWindows: [{ side: 'w', from: 58, to: 176, curtain: 'blue' }],   // 窗戶和床一樣長
+    looks: [{ x: 16, y: 58, w: 6, h: 118, act: 'windowMaster' }],
     wallDecor: [
       { kind: 'outlet', x: 102, w: 6 }, { kind: 'outlet', x: 113, w: 6 },
       { kind: 'glow', x: 160, w: 44 }, { kind: 'switch', side: 's', x: 166, w: 7 },   // 開關在進門左手邊
@@ -150,6 +154,7 @@ export const ROOMS: Record<string, RoomDef> = {
       { x: 26, y: 148, r: 6, color: 0x5fd38a },                    // 除濕機的綠燈
     ],
     rugs: [{ x: 61, y: 137, w: 42, h: 22, color: 'face' }],
+    looks: [{ x: 61, y: 137, w: 42, h: 22, act: 'faceRug' }],
     exits: [{ id: 'toHall', side: 's', from: 29, to: 53, target: { room: 'hall', exit: 'toSecond' } }],
     props: [
       { key: 'storage', x: 30, y: 98, base: 0.9, act: 'storage' },
@@ -170,6 +175,7 @@ export const ROOMS: Record<string, RoomDef> = {
     floors: [{ x: 0, y: 146, w: 129, h: 50, floor: 'bathDark' }],
     hwalls: [{ y: 146, x1: 8, x2: 121, face: 8, gaps: [{ from: 33, to: 62 }], glass: true }],
     rugs: [{ x: 31, y: 127, w: 33, h: 12, color: 'gray' }],
+    looks: [{ x: 31, y: 127, w: 33, h: 12, act: 'bathMat' }],
     exits: [{ id: 'toHall', side: 'w', from: 78, to: 105, target: { room: 'hall', exit: 'toBath' } }],
     props: [
       { key: 'cart', x: 44, y: 70, base: 0.6, act: 'cart' },

@@ -3,11 +3,20 @@
 // 比對前會去頭尾空白、轉小寫、移除所有空白，所以「Abc 12」「abc12」都算對。
 
 export const ANSWER_HASHES = {
-  decoderlock: 'c0df01c542394434801c18129a790b49df43307ba248c346557496e0f947b348', // 解碼器啟用碼：1128（綠紅藍黃財產標籤，見 story.ts 的 STICKER_NO）
+  decoderlock: '4f6e56c6e5839941b746d373339b4b89aaae186709a9e82452c305f52f7e32b0', // 解碼器啟用碼：1129＝交往第一天（綠紅藍黃財產標籤，見 story.ts 的 STICKER_NO）
   checkin:'f7fb828cf685291cb69ef0897e4c8f726b35cbc0bf60e3e98b2f4d3f49ed3ea8', // 序幕報到口令（Local Storage 寄存物解碼後的明文）
   wii: '83be0cc17a527647afef508d64e8e91eba9ad3e72e97f8f5b8e67c7905cecd1e',     // TODO【熟練度】目前是佔位 0801
   shelf: 'c16df8d70b284ea8f2ad5f6d8e1f2c04f30f25fcb5525884609397100c30400f',   // 書桌電腦 SQL 稽核。TODO【暱稱】目前是佔位字串「【暱稱】」，要和 story.ts 的 SHELF_NICKNAME 一起換
   drawer: 'cd80cc0e6d3f4da95e6483885d58627990854853f050bb2db71a6ddad43893f5',  // 抽屜字母鎖：HOME（稽核報告頁尾的二進位，見 data/items.ts）
+  // 第二科・實境搜查：現實中每個藏寶點的紙條答案（順序對應 data/hunt.ts）。TODO 目前是佔位 h1～h8
+  hunt1: '6fb215933ed2342157ba62d2689637e7e1556dc324e662939c45d4110ce0a219',
+  hunt2: '3b72b2b188718fa880fe4824c9151a172d2b5dcc19446951673a86ed52378439',
+  hunt3: '918ea664c61d4f44f5e2925f2cb4563e721ba78315ac34d308cb611a2e00b641',
+  hunt4: 'a4cb680a03795b7d9edf73a7795f0f61e0924f0574be85846233d22bc56195db',
+  hunt5: 'be4cfeed007e4d927638d998b6168a5b9a513c19b7922b466eba45164b2e92de',
+  hunt6: 'dce67e808867e491ed8d08814397c8330bd6d86592f3dba76e89567ae4f37a4c',
+  hunt7: 'f7e76ed729a6a524fa4a54703d3786c98bb514c0fff8083ee03367b371935311',
+  hunt8: '152bee53ab93b516dcb1fc83f10c7ca22e461ff17518fb377af0877d7fe1ac22',
 } as const;
 
 export type AnswerId = keyof typeof ANSWER_HASHES;

@@ -165,14 +165,18 @@ export function actionPressed(scene: any): boolean {
 }
 
 // x, y＝互動點（腳踩到這附近就能互動）；ay＝提示箭頭的高度（物件頭上），不給就用 y-24
-export interface Interactable { x: number; y: number; label: string; fn: () => void; ay?: number }
+// 互動點：x, y 是提示箭頭和舊式「單點」判定用的位置。
+// rect（可選）＝整件家具的範圍：站在它任何一邊都按得到（靠牆的衣櫃、面向側邊的沙發也一樣）。
+export interface Interactable { x: number; y: number; label: string; fn: () => void; ay?: number; rect?: { x: number; y: number; w: number; h: number } }
 
-// 離腳底最近的互動點（用腳的位置算，角色多高都一樣準）
+// 離腳底最近的互動點（用腳的位置算，角色多高都一樣準）。有 rect 的量到範圍邊緣，貼著家具任何一邊都算。
 export function nearest(p: Phaser.Physics.Arcade.Sprite, list: Interactable[], range: number): Interactable | null {
   let best: Interactable | null = null, bd = range;
   const fx = p.body!.center.x, fy = p.body!.center.y;
   list.forEach(o => {
-    const d = Phaser.Math.Distance.Between(fx, fy, o.x, o.y);
+    const d = o.rect
+      ? Math.hypot(Math.max(o.rect.x - fx, 0, fx - (o.rect.x + o.rect.w)), Math.max(o.rect.y - fy, 0, fy - (o.rect.y + o.rect.h))) + 8
+      : Phaser.Math.Distance.Between(fx, fy, o.x, o.y);
     if (d < bd) { bd = d; best = o; }
   });
   return best;
