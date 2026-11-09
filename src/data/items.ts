@@ -1,7 +1,7 @@
 // 道具。拿到後會出現在畫面右上角的道具欄，點一下可以再看一次說明。
 // 圖示 key 是 'item-<id>'，要換成手繪圖就到 data/art.ts 填。
 
-export type ItemId = 'remote' | 'disk' | 'report' | 'tape';
+export type ItemId = 'remote' | 'disk' | 'report' | 'tape' | 'ticket' | 'coins' | 'coffee' | 'idcard' | 'cert';
 
 export interface ItemDef {
   name: string;
@@ -38,5 +38,26 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   tape: {
     name: '錄影帶',
     desc: '標籤：【錄影帶標籤】', // TODO 收假記憶錄影帶的標籤字
+  },
+  // ── 第五科・公文地獄會用到的（序幕的號碼牌、第一科的零錢要一路帶著）──
+  ticket: {
+    name: 'A001 號碼牌',
+    desc: '序幕抽到的號碼牌，核過章。從來沒有被叫過號。',
+  },
+  coins: {
+    name: '沙發零錢',
+    desc: '第一科從沙發縫掏出來的三枚零錢。\n嚴格來說是贊助者家裡的錢。',
+  },
+  coffee: {
+    name: '罐裝咖啡',
+    desc: '販賣機掉出來的。還是冰的。標籤：無糖。',
+  },
+  idcard: {
+    name: '本局檔案照',
+    desc: '大頭貼機印出來的。背面蓋著：「本人」。\n很醜，但是本人沒錯。',
+  },
+  cert: {
+    name: '無欠款證明',
+    desc: '財務窗口核發。內容：本局不欠你，你也不欠本局。\n（贊助者另計。）',
   },
 };

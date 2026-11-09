@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TS, W } from '../config';
-import { getCheckpoint, markDone } from '../systems/flags';
+import { getCheckpoint, markDone, setFlag, getFlag } from '../systems/flags';
 import { CHAR_SHEETS, CharSheet, DIRS, Dir, animKey } from '../data/sprites';
 import { ART, ART_SCALE } from '../data/art';
 import { ZOOM } from '../systems/display';
@@ -71,6 +71,11 @@ export class Boot extends Phaser.Scene {
     mk('item-disk', 12, 12, g => { g.fillStyle(0x2f3a52).fillRect(0, 0, 12, 12); g.fillStyle(0xc0c6d0).fillRect(3, 0, 6, 4); g.fillStyle(0xf3f0e6).fillRect(2, 6, 8, 5); });
     mk('item-report', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(1, 0, 10, 12); g.fillStyle(0x8a90a3).fillRect(3, 2, 6, 1); g.fillStyle(0x8a90a3).fillRect(3, 5, 6, 1); g.fillStyle(0x8a90a3).fillRect(3, 8, 4, 1); });
     mk('item-tape', 12, 12, g => { g.fillStyle(0x1c1f27).fillRect(0, 2, 12, 8); g.fillStyle(0xf3f0e6).fillRect(2, 3, 8, 2); g.fillStyle(0x5a6070).fillRect(3, 6, 2, 2); g.fillStyle(0x5a6070).fillRect(7, 6, 2, 2); });
+    mk('item-ticket', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(0, 2, 12, 8); g.fillStyle(0xd6334b).fillRect(0, 2, 3, 8); g.fillStyle(0x8a90a3).fillRect(5, 4, 5, 1); g.fillStyle(0x8a90a3).fillRect(5, 6, 4, 1); });
+    mk('item-coins', 12, 12, g => { g.fillStyle(0xe7bf55).fillCircle(4, 7, 3); g.fillStyle(0xe7bf55).fillCircle(8, 5, 3); g.fillStyle(0xa8822a).fillRect(3, 6, 2, 2); g.fillStyle(0xa8822a).fillRect(7, 4, 2, 2); });
+    mk('item-coffee', 12, 12, g => { g.fillStyle(0x5a3a22).fillRect(3, 1, 6, 10); g.fillStyle(0xc0c6d0).fillRect(3, 1, 6, 2); g.fillStyle(0xf3f0e6).fillRect(4, 5, 4, 3); });
+    mk('item-idcard', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(1, 1, 10, 10); g.fillStyle(0x3a72b5).fillRect(2, 2, 4, 5); g.fillStyle(0x8a90a3).fillRect(7, 3, 3, 1); g.fillStyle(0x8a90a3).fillRect(7, 6, 3, 1); g.fillStyle(0xd6334b).fillRect(2, 8, 4, 2); });
+    mk('item-cert', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(1, 0, 10, 12); g.fillStyle(0x3d5c4a).fillRect(3, 2, 6, 1); g.fillStyle(0x8a90a3).fillRect(3, 5, 6, 1); g.fillStyle(0xd6334b).fillCircle(8, 9, 2); });
     mk('glow', 20, 20, g => { g.fillStyle(0xffe08a, 0.25).fillCircle(10, 10, 10); g.fillStyle(0xffe08a, 0.35).fillCircle(10, 10, 6); });
 
     // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）。
@@ -79,6 +84,13 @@ export class Boot extends Phaser.Scene {
     const forced = import.meta.env.DEV ? params.get('scene') : null;
     // 開發用：?ch=2 直接從第二科開始（把序幕和第一科標成完成）
     if (import.meta.env.DEV && params.get('ch') === '2') ['prologue', 'ch1.intro', 'ch1.drawer', 'ch1.memory', 'ch1'].forEach(markDone);
+    // 開發用：?ch=5 直接從第五科分岔開始（前四科全部標成完成，帶上序幕的號碼牌）
+    if (import.meta.env.DEV && params.get('ch') === '5') {
+      ['prologue', 'pro.ticket', 'pro.stamp', 'ch1.remote', 'ch1.intro', 'ch1.drawer', 'ch1.memory', 'ch1', 'ch2', 'ch3', 'ch4'].forEach(markDone);
+      setFlag('name', getFlag<string>('name') ?? '阿兵');
+      this.scene.start('Fork');
+      return;
+    }
     this.scene.start(forced && this.scene.get(forced) ? forced : getCheckpoint() ?? 'Entry');
   }
 

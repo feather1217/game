@@ -8,6 +8,8 @@ export const ANSWER_HASHES = {
   wii: '83be0cc17a527647afef508d64e8e91eba9ad3e72e97f8f5b8e67c7905cecd1e',     // TODO【熟練度】目前是佔位 0801
   shelf: 'c16df8d70b284ea8f2ad5f6d8e1f2c04f30f25fcb5525884609397100c30400f',   // 書桌電腦 SQL 稽核。TODO【暱稱】目前是佔位字串「【暱稱】」，要和 story.ts 的 SHELF_NICKNAME 一起換
   drawer: 'cd80cc0e6d3f4da95e6483885d58627990854853f050bb2db71a6ddad43893f5',  // 抽屜字母鎖：HOME（稽核報告頁尾的二進位，見 data/items.ts）
+  safe: 'd424f48c3504c60c84a53ffad960481e904e8f5fbb450941e2ae41d533a03bb9',    // 第五科 B・保險櫃：1730＝本局下班時間 17:30（story.ts 的 SAFE_HINTS）
+  bossdoor: 'bcab1a0393422714256c6859d0b9992771184936aebc5b043668e6a56c2fe8c2',    // 第五科 B・主管室門鎖 0725：前兩碼＝第七櫃台、後兩碼＝本局成立 25 年（story.ts 的 NIGHT_DOCS.c5／c2）
   // 第二科・實境搜查：現實中每個藏寶點的紙條答案（hunt1＝第 1 個點，對應 data/hunt.ts）。冰箱（第 6 個）只放拼圖，沒有答案
   hunt1: '144514d52996c5f69aa325e4930d5eb863364069c85edd0eb7c83bea625aa6f9',   // 主臥床頭櫃：麵包超人回憶題 1122
   hunt2: 'f4ed775ae173cc1ed9cd21b371da68996ad9cf48196f4bf811d88b776a8373bb',   // 主臥書桌右邊：二進位 10011001101 → 1229
