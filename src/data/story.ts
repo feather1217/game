@@ -1016,20 +1016,26 @@ export const uncleAfter: Line[] = [{ who: '大叔（小聲）', text: '去辦公
 
 export const nightBoard: Line[] = [
   { text: '〔夜間公告：本局保險櫃密碼，為本局下班時間。不含冒號。〕' },
+  { text: '〔失物招領：主管外套遺留於等候椅，請失主領回。（讀卡機只認制服。）〕' },
   { text: '〔下方小字：本局沒有加班費。〕' },
 ];
 export const counterSign: Line[] = [{ text: '〔櫃台上立著一塊服務時間牌：「服務時間　08:30 ─ 17:30」。〕' }];
 export const counterOnPhone: Line[] = [{ who: '小記（講電話中）', text: '……是。是。我知道。' }];
 
-export const READER_KEY = '退伍輔導局・門禁身分';
-export const readerDefault = '訪客';
-export const readerLocked = (id: string): Line[] => [
-  { text: `〔辦公區的門上有讀卡機，寫著「限主管」。小螢幕顯示：「身分：${id}」。〕` },
+export const readerLocked: Line[] = [
+  { text: '〔辦公區的門上有讀卡機，寫著「限主管」。鏡頭轉過來，上下打量你一遍。〕' },
+  { text: '〔小螢幕：「身分辨識：訪客（穿著不符）」。〕' },
 ];
 export const readerOk: Line[] = [
+  { text: '〔你把主管外套披上。鏡頭轉過來，停了兩秒。〕' },
   { text: '〔嗶。讀卡機亮綠燈：「主管，晚安。」門開了。〕' },
-  { who: '大叔（小聲）', text: '……你們工程師都這樣喔？' },
+  { who: '大叔（小聲）', text: '……讀卡機認衣服不認人？這間局的資安長是誰？' },
 ];
+export const coatFound: Line[] = [
+  { text: '〔等候椅的椅背上，掛著一件深灰色西裝外套。領口繡著「主管」。〕' },
+  { text: '〔你把它拿走了。小記的手電筒似乎沒有注意到。〕' },
+];
+export const coatGone: Line[] = [{ text: '〔椅背上空空的。你有種被椅子責怪的感覺。〕' }];
 export const safeLook: Line[] = [{ text: '〔保險櫃，四位數密碼鎖。〕' }];
 export const safePrompt = '保險櫃・請輸入四位數密碼';
 export const safeWrong: Line[] = [{ text: '〔保險櫃發出刺耳的嗶聲。〕' }];
@@ -1074,15 +1080,13 @@ export const finaleClose: Line[] = [
 ];
 
 // ════════ 5B 擴充：夜間潛入（多房間）════════
-// 路線：大廳（躲手電筒→大叔打電話→F12 改身分）→ 辦公區（紅外線＋巡邏＋地板出聲）
-//   ├ 監視室（輪播畫面、找死角；F12 關紅外線）
+// 路線：大廳（躲手電筒→大叔打電話→拿主管外套）→ 辦公區（紅外線＋巡邏＋地板出聲）
+//   ├ 監視室（輪播畫面、找死角；椅墊下有檔案室鑰匙）
 //   ├ 茶水間（照小記口味泡茶引開她）
-//   ├ 檔案室（F12 改門禁時段；翻公文拼主管室密碼）
+//   ├ 檔案室（用鑰匙開門；翻公文拼主管室密碼）
 //   └ 主管室（保險櫃 1730＋和大叔同時轉鑰匙）→ 回大廳燈亮、小記「本局已等候多時」
 // 場景：HallB（大廳）、NightRoom（其餘房間，資料在 data/nightRooms.ts）。
 
-export const LS_TIME_KEY = '退伍輔導局・門禁時段';
-export const LS_LASER_KEY = '退伍輔導局・紅外線連動';
 
 // ── 偽裝橋段：被照到時可以賭一把（每個房間只有一個選項是對的）──
 export const disguisePrompt = '被照到了！情急之下，你決定——';
@@ -1140,7 +1144,6 @@ export const NIGHT_LOOKS: Record<string, Line[]> = {
   table: [{ text: '〔桌上放著一份員工旅遊意願調查。勾選的全是「不參加」。〕' }],
   note: [{ text: '〔螢幕邊貼著一張便條：「水溫 85 度。再燙她不喝，再冷她更不喝。」〕' }],
   mug: [{ text: '〔馬克杯上寫著：「世界上最好的主管」。杯底寫著：「（這是她自己買的）」。〕' }],
-  chair: [{ text: '〔辦公椅。還有一點體溫。……你默默把手縮回來。〕' }],
   copier: [{ text: '〔影印機吐出一張紙。是你的臉。標題：「本局檔案照（已同步存檔）」。〕' }],
   portrait: [{ text: '〔牆上掛著「主管」的肖像：一個空白的相框。主管本人在午休，已經午休三年。〕' }],
   bossdesk: [{ text: '〔桌上有一張感謝狀：「贊助者敬贈」。還有一杯沒喝完的茶，涼了。〕' }],
@@ -1157,13 +1160,18 @@ export const NIGHT_DOCS: Record<string, { title: string; text: () => string }> =
 function getPunish() { return (JSON.parse(localStorage.getItem('retire-bureau:save:v1') ?? '{}').flags?.punishNo as number) ?? 0; }
 
 // ── 檔案室／主管室的門 ──
-export const archiveLocked = (v: string): Line[] => [
-  { text: `〔檔案室的門禁讀卡機。小螢幕顯示：「現在時段：${v}」。「夜間不開放。」〕` },
+export const archiveLocked: Line[] = [
+  { text: '〔檔案室的門上了鎖。門上貼著：「鑰匙由最後離開監視室的人保管。」〕' },
 ];
 export const archiveOk: Line[] = [
-  { text: '〔嗶。小螢幕：「日間時段，歡迎光臨。」門開了。〕' },
-  { who: '大叔（電話）', text: '……現在明明是半夜。' },
+  { text: '〔鑰匙轉了一圈，喀。檔案室的門開了。〕' },
+  { who: '大叔（電話）', text: '最後離開監視室的人……是誰？算了，開了就好。' },
 ];
+export const keyFound: Line[] = [
+  { text: '〔你坐到椅子上，椅墊有點硬。伸手一摸，墊子底下有一把鑰匙。〕' },
+  { text: '〔吊牌：「檔案室」。看來最後離開的人，把椅墊當保險箱。〕' },
+];
+export const keyGone: Line[] = [{ text: '〔辦公椅。還有一點體溫。……你默默把手縮回來。〕' }];
 export const bossLocked: Line[] = [{ text: '〔主管室的門上有一個四位數密碼鎖。〕' }];
 export const bossCodePrompt = '主管室・請輸入四位數密碼';
 export const bossWrong: Line[] = [{ text: '〔鎖頭喀了一聲，沒有反應。〕' }];

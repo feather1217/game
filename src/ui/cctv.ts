@@ -2,7 +2,7 @@ import { isolateKeys } from './controls';
 import { sfx } from '../systems/audio';
 
 // 監視室控制台：四個畫面輪流放大播放。檔案室的畫面左下角被遮住了（訊號遮蔽）＝巡邏死角，
-// 玩家要從這裡看出「檔案室的左下角櫃子有東西」。畫面右下角的小字提示設定存在本機（F12 的線索）。
+// 玩家要從這裡看出「檔案室的左下角櫃子有東西」。畫面右下角小字提示檔案室鑰匙的下落。
 const FEEDS = ['CAM-01　大廳', 'CAM-02　辦公區走廊', 'CAM-03　檔案室', 'CAM-04　後門'];
 const W = 220, H = 124;
 
@@ -44,7 +44,7 @@ export function showCctv(): Promise<void> {
     const root = document.createElement('div');
     root.className = 'viewer';
     root.tabIndex = -1;
-    root.innerHTML = '<div class="box" role="dialog"><div class="head">監視器控制台</div><div class="media" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#05070d;padding:6px"></div><div class="txt" style="font-size:12px;color:#8a90a3;margin:6px 0">紅外線連動：啟用（設定存於本機）</div><div class="acts"><button class="ok">關閉</button></div></div>';
+    root.innerHTML = '<div class="box" role="dialog"><div class="head">監視器控制台</div><div class="media" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#05070d;padding:6px"></div><div class="txt" style="font-size:12px;color:#8a90a3;margin:6px 0">備註：檔案室鑰匙由最後離開本室者保管</div><div class="acts"><button class="ok">關閉</button></div></div>';
     const media = root.querySelector('.media') as HTMLElement;
     const cvs = FEEDS.map(() => {
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;

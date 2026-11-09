@@ -25,7 +25,7 @@ export class Fork extends Phaser.Scene {
     if (isDone('end.A') && isDone('end.B')) { this.scene.start('Finale'); return; }
     setupCamera(this);
     setPadVisible(false);
-    playMusic('home');
+    playMusic('alley');
     setCheckpoint('Fork');
     this.cameras.main.setBackgroundColor('#2a2f45');
     this.drawStreet();
@@ -71,30 +71,40 @@ export class Fork extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(i === 0 ? 'HallA' : 'HallB'));
   }
 
-  // 黃昏的巷口：天空色帶、遠處樓房剪影、路燈、柏油路
+  // 巷口：底圖是 art/fork.ts 畫的（天空、樓群、店面、人行道、柏油路），這裡只加會動的東西
   private drawStreet() {
-    const g = this.add.graphics().setDepth(0);
-    const bands = [0x2a2f45, 0x3a3a58, 0x54445f, 0x7a5565, 0xa06a6a];
-    bands.forEach((c, i) => g.fillStyle(c).fillRect(0, i * 28, W, 30));
-    // 遠景樓房
-    const bx = [0, 52, 118, 176, 252, 316, 380, 436];
-    bx.forEach((x, i) => {
-      const w = 46 + ((i * 17) % 22), h = 70 + ((i * 29) % 46);
-      g.fillStyle(0x1d2133).fillRect(x, 150 - h, w, h);
-      for (let wy = 150 - h + 8; wy < 142; wy += 14)
-        for (let wx = x + 6; wx < x + w - 8; wx += 12)
-          if (((wx * 7 + wy * 3 + i) % 5) < 2) g.fillStyle(0xffd88a, 0.85).fillRect(wx, wy, 5, 7);
+    this.add.image(0, 0, 'bg-fork').setOrigin(0).setScale(0.5).setDepth(0);
+    // 星星偶爾閃
+    for (let i = 0; i < 14; i++) {
+      const s = this.add.rectangle(10 + ((i * 71) % (W - 20)), 4 + ((i * 37) % 70), 1, 1, 0xffffff, 0.9).setDepth(0.5);
+      this.tweens.add({ targets: s, alpha: 0.1, duration: 600 + (i % 5) * 350, yoyo: true, repeat: -1, delay: i * 130 });
+    }
+    // 路燈的光暈（會輕輕呼吸，偶爾閃一下）
+    const lg = this.add.image(209, 80, 'glow').setScale(6).setAlpha(0.5).setDepth(1).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: lg, alpha: 0.4, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: lg, alpha: 0.18, duration: 70, yoyo: true, repeat: -1, repeatDelay: 3200 });
+    // 麵店紅燈籠、便利店的白光、麵店的熱氣
+    const warm = this.add.image(60, 150, 'glow').setTint(0xf2c46a).setScale(7).setAlpha(0.28).setDepth(1).setBlendMode(Phaser.BlendModes.ADD);
+    const cool = this.add.image(440, 150, 'glow').setTint(0xcfe8ff).setScale(6).setAlpha(0.22).setDepth(1).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: [warm, cool], alpha: '-=0.05', duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    for (let i = 0; i < 6; i++) {
+      const st = this.add.rectangle(46 + i * 9, 144, 2, 2, 0xffffff, 0.3).setDepth(2);
+      this.tweens.add({ targets: st, y: 120 - (i % 3) * 8, x: st.x + ((i % 2) ? 6 : -6), alpha: 0, duration: 2200 + i * 260, repeat: -1, delay: i * 380 });
+    }
+    // 霓虹直牌「退伍輔導局」：掛在中間大樓旁，偶爾閃壞
+    const sx = 124, sy = 92;
+    const g = this.add.graphics().setDepth(2);
+    g.fillStyle(0x0b0c14).fillRect(sx - 14, sy - 2, 28, 68).fillRect(sx - 1, sy + 66, 3, 12);
+    g.fillStyle(0x1a2036).fillRect(sx - 12, sy, 24, 64);
+    g.lineStyle(1, 0xe7bf55, 1).strokeRect(sx - 12, sy, 24, 64);
+    const sign = this.add.text(sx, sy + 32, '退\n伍\n輔\n導\n局', { fontFamily: '"DotGothic16"', fontSize: '11px', color: '#ff8a9a', align: 'center', lineSpacing: -1 }).setOrigin(0.5).setDepth(3);
+    const signGlow = this.add.image(sx, sy + 32, 'glow').setTint(0xff4d6a).setScale(5).setAlpha(0.45).setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: [sign, signGlow], alpha: { from: 1, to: 0.3 }, duration: 70, yoyo: true, repeat: -1, repeatDelay: 2100 });
+    // 地面薄霧
+    ([[0.05, 26000, 206], [0.035, 38000, 236]] as const).forEach(([a, dur, y], i) => {
+      const fog = this.add.rectangle(-W, y, W * 3, 22, 0xc8d4ff, a).setOrigin(0).setDepth(3);
+      this.tweens.add({ targets: fog, x: { from: -W * (1 + i * 0.3), to: -W * (0.1 + i * 0.3) }, duration: dur, repeat: -1 });
     });
-    // 人行道與路面
-    g.fillStyle(0x3b3f4c).fillRect(0, 150, W, 30);
-    g.fillStyle(0x4a4f5e).fillRect(0, 150, W, 3);
-    g.fillStyle(0x23262f).fillRect(0, 180, W, H - 180);
-    for (let x = 10; x < W; x += 56) g.fillStyle(0x8a90a3, 0.55).fillRect(x, 238, 28, 3);
-    // 路燈
-    const lx = 96;
-    g.fillStyle(0x15171f).fillRect(lx, 96, 4, 84).fillRect(lx - 2, 94, 14, 4);
-    g.fillStyle(0xffe08a).fillRect(lx + 8, 98, 6, 4);
-    this.add.image(lx + 11, 104, 'glow').setScale(5).setAlpha(0.35).setDepth(1).setBlendMode(Phaser.BlendModes.ADD);
-    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.85, 0.3);
+    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.95, 0.22);
   }
 }

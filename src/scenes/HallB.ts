@@ -2,15 +2,16 @@ import Phaser from 'phaser';
 import { W, H } from '../config';
 import { LobbyBase } from './LobbyBase';
 import { breathe, ysort } from '../systems/room';
-import { isDone, markDone, setCheckpoint } from '../systems/flags';
-import { sfx } from '../systems/audio';
+import { isDone, markDone, setCheckpoint, hasItem } from '../systems/flags';
+import { Inventory } from '../systems/inventory';
+import { sfx, playMusic } from '../systems/audio';
 import { award, bookEvent, bump } from '../systems/book';
 import { CLERK_SHEET, idleFrame } from '../data/sprites';
 import { tryDisguise } from '../systems/disguise';
 import { Chase } from '../systems/chase';
 import {
   hallBIntro, chaseMiniLobby, chaseMiniSafe, chaseLobbyGo, chaseBigCaught, chaseWin, uncleMeet, phoneScene, uncleAfter, nightBoard, counterSign, counterOnPhone, counterNote,
-  READER_KEY, readerDefault, readerLocked, readerOk, lightsOn, officeDoorIntro, sentBack,
+  readerLocked, readerOk, coatFound, coatGone, lightsOn, officeDoorIntro, sentBack,
 } from '../data/story';
 
 export interface HallBData { back?: boolean; finale?: boolean; chase?: boolean }
@@ -26,7 +27,7 @@ const DOOR = { x: 446, y: 52 };      // 辦公區的門
 // 5B 叛逃線・夜間潛入（第一站：大廳）。完整路線見 story.ts 的「5B 擴充」：
 //  ① 躲小記巡邏：手電筒左右掃，照到可以賭偽裝（盆栽），失敗送回後門 → 跑到大叔那裡
 //  ② 大叔借手機打給贊助者，小記講電話、手電筒照天花板
-//  ③ 辦公區讀卡機：身分存在 Local Storage（key＝READER_KEY），F12 改成「主管」。不給提示 → 進辦公區（NightRoom）
+//  ③ 辦公區讀卡機只認制服：公告欄提示「主管外套遺留於等候椅」→ 拿外套穿上 → 進辦公區（NightRoom）
 //  ④ 主管室保險櫃開了以後回到這裡（data.finale）：燈亮、小記「本局已等候多時」→ 叛逃結局
 export class HallB extends LobbyBase {
   private dark!: Phaser.GameObjects.Rectangle;
@@ -34,6 +35,7 @@ export class HallB extends LobbyBase {
   private doorG!: Phaser.GameObjects.Graphics;
   private lit = false;
   private hb: HallBData = {};
+  private inv!: Inventory;
 
   constructor() { super('HallB'); }
   init(d: HallBData) { super.init(); this.hb = d ?? {}; }
@@ -43,8 +45,8 @@ export class HallB extends LobbyBase {
     if (!this.hb.back && !this.hb.finale && !this.hb.chase && isDone('b.reader')) { this.scene.start('NightRoom', { room: 'office' }); return; }
     this.lit = !!this.hb.finale;
     this.initLobby();
+    playMusic(this.lit ? 'bureau' : 'stealth');
     setCheckpoint('Fork');
-    try { if (localStorage.getItem(READER_KEY) === null) localStorage.setItem(READER_KEY, readerDefault); } catch { /* 存不了就算了 */ }
 
     const clerk = this.add.sprite(CLERK.x, 56, CLERK_SHEET.key, idleFrame(CLERK_SHEET, 'down')).setScale(CLERK_SHEET.scale ?? 1);
     breathe(this, clerk);
@@ -55,7 +57,11 @@ export class HallB extends LobbyBase {
     this.put(458, 138, 'photobooth', 0.55);
     this.put(24, 242, 'plant', 0.4);
     this.put(456, 242, 'plant', 0.4);
-    [150, 330].forEach(x => [190, 220].forEach(y => this.put(x, y, 'bench', 0.7)));
+    [150, 330].forEach(x => [190, 220].forEach(y => {
+      // 右邊後排的等候椅，椅背掛著主管外套
+      if (x === 330 && y === 190) this.put(x, y, 'bench', 0.7, '等候椅', () => this.coat());
+      else this.put(x, y, 'bench', 0.7);
+    }));
     this.put(W / 2, 264, 'door', 0);
 
     // 大叔躲在販賣機旁邊（結局燈亮時才在櫃台前）
@@ -75,9 +81,11 @@ export class HallB extends LobbyBase {
     // 夜間：整個大廳罩一層黑，手電筒的光疊在上面
     this.dark = this.add.rectangle(0, 0, W, H, 0x05070d, this.lit ? 0 : 0.84).setOrigin(0).setDepth(40);
     this.beam = this.add.graphics().setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
+    if (!this.lit) this.nightAmbience();
 
     const sp = this.hb.back || this.hb.chase ? BACK_SPAWN : this.hb.finale ? { x: W / 2, y: 180 } : SPAWN;
     this.startPlayer(sp.x, sp.y, 'up');
+    this.inv = new Inventory(this, id => this.guarded(() => this.inv.inspect(id)));
     if (this.hb.back) this.immuneUntil = this.time.now + 2500;   // 從辦公區回來，先給幾秒喘息
     if (this.hb.finale) { this.finale(); return; }
     if (this.hb.chase) { this.lobbyChase(); return; }
@@ -85,6 +93,28 @@ export class HallB extends LobbyBase {
       this.busy = true;
       this.dlg.run(hallBIntro).then(() => { markDone('b.intro'); this.busy = false; });
     }
+  }
+
+  // 夜間氣氛：櫃台的小綠燈、販賣機與大頭貼機的冷光、讀卡機紅燈、後門的出口燈、飄浮的灰塵、暗角
+  private nightAmbience() {
+    const spots: [number, number, number, number, number, number][] = [
+      // x, y, 顏色, 大小, 亮度, 閃爍
+      [W / 2, 40, 0x5fd38a, 2.2, 0.28, 0], [24, 140, 0x9adfff, 4.2, 0.26, 0.25], [458, 140, 0xffd36b, 3.6, 0.2, 0],
+      [DOOR.x - 24, DOOR.y, 0xff3355, 2.2, 0.3, 0.7], [W / 2, 258, 0x5fd38a, 3.4, 0.22, 0], [66, 168, 0x9adfff, 2.4, 0.12, 0],
+    ];
+    spots.forEach(([x, y, tint, s, a, fl]) => {
+      const g = this.add.image(x, y, 'glow').setTint(tint).setScale(s).setAlpha(a).setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: g, alpha: a * (fl ? 1 - fl : 0.8), duration: fl ? 120 + Math.random() * 300 : 1800 + Math.random() * 900, yoyo: true, repeat: -1, repeatDelay: fl ? 600 + Math.random() * 1600 : 0, ease: 'Sine.inOut' });
+    });
+    for (let i = 0; i < 18; i++) {
+      const m = this.add.rectangle(Math.random() * W, 70 + Math.random() * 190, 1, 1, 0xdfe8ff, 0.35).setDepth(42);
+      const drift = () => this.tweens.add({
+        targets: m, x: m.x + (Math.random() - 0.5) * 40, y: m.y - 6 - Math.random() * 14, alpha: { from: 0.1, to: 0.4 }, duration: 3000 + Math.random() * 3000, yoyo: true,
+        onComplete: () => { m.setPosition(Math.random() * W, 70 + Math.random() * 190); drift(); },
+      });
+      drift();
+    }
+    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.85, 0.32);
   }
 
   // 門：關著＝灰門＋讀卡機（紅燈）；開了＝黑漆漆的辦公區走廊
@@ -112,16 +142,24 @@ export class HallB extends LobbyBase {
     });
   }
 
-  // ── 辦公區的門：讀卡機（F12 改身分）→ 進辦公區 ──
+  // ── 等候椅：主管外套 ──
+  private coat() {
+    return this.guarded(async () => {
+      if (hasItem('bosscoat') || isDone('b.reader')) { await this.dlg.run(coatGone); return; }
+      await this.dlg.run(coatFound);
+      await this.inv.gain('bosscoat');
+    });
+  }
+
+  // ── 辦公區的門：讀卡機只認主管外套 → 進辦公區 ──
   private office() {
     return this.guarded(async () => {
       if (!isDone('b.reader')) {
-        let id = readerDefault;
-        try { id = localStorage.getItem(READER_KEY) ?? readerDefault; } catch { /* 讀不到就當訪客 */ }
-        if (id.trim().replace(/^["'`]+|["'`]+$/g, '') !== '主管') { sfx('wrong'); await this.dlg.run(readerLocked(id)); return; }
+        if (!hasItem('bosscoat')) { sfx('wrong'); await this.dlg.run(readerLocked); return; }
         markDone('b.reader');
         sfx('correct');
         award('f12');
+        this.inv.use('bosscoat');
         this.drawDoor(true);
         await this.dlg.run(readerOk);
         await this.dlg.run(officeDoorIntro);

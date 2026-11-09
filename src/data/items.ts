@@ -1,7 +1,7 @@
 // 道具。拿到後會出現在畫面右上角的道具欄，點一下可以再看一次說明。
 // 圖示 key 是 'item-<id>'，要換成手繪圖就到 data/art.ts 填。
 
-export type ItemId = 'remote' | 'disk' | 'report' | 'tape' | 'ticket' | 'coins' | 'coffee' | 'idcard' | 'cert';
+export type ItemId = 'remote' | 'disk' | 'report' | 'tape' | 'ticket' | 'coins' | 'coffee' | 'idcard' | 'cert' | 'bosscoat' | 'archivekey';
 
 export interface ItemDef {
   name: string;
@@ -59,5 +59,14 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   cert: {
     name: '無欠款證明',
     desc: '財務窗口核發。內容：本局不欠你，你也不欠本局。\n（贊助者另計。）',
+  },
+  // ── 第五科・夜間潛入 ──
+  bosscoat: {
+    name: '主管外套',
+    desc: '等候椅背上的深灰色西裝外套。領口繡著「主管」。\n口袋裡有一顆薄荷糖，已經化了。',
+  },
+  archivekey: {
+    name: '檔案室鑰匙',
+    desc: '監視室椅墊下摸出來的。吊牌寫著：「檔案室（別弄丟，上次弄丟的人還在找）」。',
   },
 };

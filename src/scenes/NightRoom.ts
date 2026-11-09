@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { W, H } from '../config';
 import { LobbyBase } from './LobbyBase';
 import { breathe, ysort } from '../systems/room';
-import { isDone, markDone, setCheckpoint } from '../systems/flags';
+import { isDone, markDone, setCheckpoint, hasItem } from '../systems/flags';
+import { Inventory } from '../systems/inventory';
 import { askCode } from '../ui/controls';
 import { showViewer } from '../ui/viewer';
 import { showCctv } from '../ui/cctv';
@@ -10,13 +11,13 @@ import { punish } from '../ui/punishWheel';
 import { check } from '../systems/verify';
 import { tryDisguise } from '../systems/disguise';
 import { Chase } from '../systems/chase';
-import { sfx } from '../systems/audio';
+import { sfx, playMusic } from '../systems/audio';
 import { award, bump } from '../systems/book';
 import { CLERK_SHEET, idleFrame } from '../data/sprites';
 import { NIGHT_ROOMS, NRoom, NProp, NExit } from '../data/nightRooms';
+import { NIGHT_LIGHTS } from '../art/night';
 import {
-  READER_KEY, readerDefault, LS_TIME_KEY, LS_LASER_KEY,
-  officeIntro, laserHit, squeakText, NIGHT_LOOKS, NIGHT_DOCS, archiveLocked, archiveOk,
+  officeIntro, laserHit, squeakText, NIGHT_LOOKS, NIGHT_DOCS, archiveLocked, archiveOk, keyFound, keyGone,
   bossLocked, bossCodePrompt, bossWrong, bossOk, teaIntro, TEA_QUESTIONS, teaBad, teaOk, teaDone,
   safeLook, safePrompt, safeWrong, safeOpen, chaseAlarm, chaseOfficeGo, chaseBigCaught, chaseMiniOffice, chaseMiniSafe, syncIntro, syncEarly, syncLate, syncCount, syncGo, syncNice, syncDone, sentBack,
 } from '../data/story';
@@ -24,11 +25,9 @@ import {
 export interface NightData { room: string; spawn?: { x: number; y: number } }
 
 const depthAt = (feetY: number) => 10 + (feetY / 1000) * 20;
-const ls = (key: string, def: string) => { try { return localStorage.getItem(key) ?? def; } catch { return def; } };
-const seed = (key: string, v: string) => { try { if (localStorage.getItem(key) === null) localStorage.setItem(key, v); } catch { /* 存不了就算了 */ } };
 
 // 5B 夜間潛入的其餘房間（辦公區、茶水間、監視室、檔案室、主管室），資料在 data/nightRooms.ts。
-// 辦公區有三種危險：①紅外線（兩道輪流閃，F12 把「紅外線連動」改成停用就關掉）
+// 辦公區有三種危險：①紅外線（兩道輪流閃，亮起前 0.5 秒會先閃微光；抓空檔穿過去，碰到就送回入口）
 //   ②小記拿手電筒來回巡邏（泡茶給她就引開）③會吱吱叫的地板（踩到她會走過來看）。
 export class NightRoom extends LobbyBase {
   private nd!: NightData;
@@ -38,28 +37,30 @@ export class NightRoom extends LobbyBase {
   private laserG!: Phaser.GameObjects.Graphics;
   private clerk?: Phaser.GameObjects.Sprite;
   private patrol = { x: 90, dir: 1 as 1 | -1, pause: 0, alertX: -1, alertUntil: 0 };
-  private lasersOff = false;
-  private nextPoll = 0;
+  private laserClean = true;
+  private inv!: Inventory;
   private squeakCool = 0;
 
   constructor() { super('NightRoom'); }
-  init(d: NightData) { super.init(); this.nd = { room: d?.room ?? 'office', spawn: d?.spawn }; }
+  init(d: NightData) { super.init(); this.nd = { room: (import.meta.env.DEV && new URLSearchParams(location.search).get('room')) || d?.room || 'office', spawn: d?.spawn }; }
 
   create() {
     const def = this.def = NIGHT_ROOMS[this.nd.room];
-    this.setupBare();
+    this.setupBare('bg-night-' + def.id, { top: 30, side: 12, bottom: 10 });
+    playMusic('stealth');
     setCheckpoint('Fork');
-    seed(READER_KEY, readerDefault); seed(LS_TIME_KEY, '夜間'); seed(LS_LASER_KEY, '啟用');
 
     def.props.forEach(p => this.addProp(p));
     def.exits.forEach(e => this.addExit(e));
 
-    this.add.rectangle(0, 0, W, H, 0x05070d, 0.5).setOrigin(0).setDepth(40);
+    this.add.rectangle(0, 0, W, H, 0x05070d, 0.28).setOrigin(0).setDepth(40);
+    this.setupAtmosphere(def.id);
     const bigChase = def.id === 'office' && isDone('b.chase');   // 保險櫃開了以後，辦公區變成追逐戰
     if (def.hazards && !bigChase) this.setupHazards();
 
     this.entry = this.nd.spawn ?? def.spawn;
     this.startPlayer(this.entry.x, this.entry.y - 16, 'up');
+    this.inv = new Inventory(this, id => this.guarded(() => this.inv.inspect(id)));
     this.add.text(6, 4, def.name, { fontFamily: '"DotGothic16"', fontSize: '9px', color: '#e8eaf0', backgroundColor: '#0b0c11cc', padding: { x: 5, y: 3 } }).setDepth(45).setScrollFactor(0);
 
     if (bigChase) { this.officeChase(); return; }
@@ -72,8 +73,16 @@ export class NightRoom extends LobbyBase {
   // ── 擺設與門 ──
   private addProp(p: NProp) {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = depthAt(p.y + p.h);
-    this.add.rectangle(cx, cy, p.w, p.h, p.color).setStrokeStyle(1, 0x0b0c11).setDepth(d);
-    if (p.label) this.add.text(cx, cy, p.label, { fontFamily: '"Noto Sans TC"', fontSize: '7px', color: '#e8eaf0' }).setOrigin(0.5).setDepth(d + 0.1);
+    const key = 'np-' + p.id;
+    if (this.textures.exists(key)) {
+      this.add.image(cx, cy, key).setScale(0.5).setDepth(d);
+      // 牆上掛的（白板、肖像、窗邊）不用腳下影子
+      if (p.y < 40 && p.id !== 'chair') { /* 靠牆家具：影子畫在牆腳 */ }
+      if (p.id !== 'note' && p.id !== 'portrait' && p.id !== 'mug') this.add.ellipse(cx, p.y + p.h - 1, p.w * 0.96, Math.min(9, p.h * 0.2), 0x05070d, 0.35).setDepth(6);
+    } else {
+      this.add.rectangle(cx, cy, p.w, p.h, p.color).setStrokeStyle(1, 0x0b0c11).setDepth(d);
+      if (p.label) this.add.text(cx, cy, p.label, { fontFamily: '"Noto Sans TC"', fontSize: '7px', color: '#e8eaf0' }).setOrigin(0.5).setDepth(d + 0.1);
+    }
     if (p.solid) {
       const z = this.add.zone(cx, cy, p.w, p.h);
       this.physics.add.existing(z, true);
@@ -84,7 +93,14 @@ export class NightRoom extends LobbyBase {
 
   private addExit(e: NExit) {
     const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-    this.add.rectangle(cx, cy, e.w, e.h, 0x6b4a2f).setStrokeStyle(1, 0x0b0c11).setDepth(9);
+    const locked = (e.lock === 'time' && !isDone('b.time')) || (e.lock === 'boss' && !isDone('b.boss'));
+    const top = e.y < 20, bottom = e.y > 240, left = e.x < 20;
+    const dk = top ? (locked ? 'nd-top-lock' : 'nd-top') : bottom ? 'nd-bottom' : left ? 'nd-side-l' : 'nd-side-r';
+    if (this.textures.exists(dk)) {
+      // 後牆的門：腳貼在牆底（y=30）往上長；側牆、下牆的門貼在牆上
+      if (top) this.add.image(cx, 30, dk).setScale(0.5).setOrigin(0.5, 1).setDepth(8);
+      else this.add.image(cx, cy, dk).setScale(0.5).setDepth(8);
+    } else this.add.rectangle(cx, cy, e.w, e.h, 0x6b4a2f).setStrokeStyle(1, 0x0b0c11).setDepth(9);
     this.add.text(e.ix, e.iy - 14, e.label, { fontFamily: '"Noto Sans TC"', fontSize: '7px', color: '#ffd36b', backgroundColor: '#0b0c11aa', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(44);
     this.interactables.push({ x: e.ix, y: e.iy, label: e.label, fn: () => this.useExit(e), ay: e.iy - 18 });
   }
@@ -92,9 +108,9 @@ export class NightRoom extends LobbyBase {
   private useExit(e: NExit) {
     return this.guarded(async () => {
       if (e.lock === 'time' && !isDone('b.time')) {
-        const v = ls(LS_TIME_KEY, '夜間').trim().replace(/^["'`]+|["'`]+$/g, '');
-        if (!/日間|白天|全天|day/i.test(v)) { sfx('wrong'); await this.dlg.run(archiveLocked(v)); return; }
+        if (!hasItem('archivekey')) { sfx('wrong'); await this.dlg.run(archiveLocked); return; }
         markDone('b.time'); sfx('correct'); award('f12');
+        this.inv.use('archivekey');
         await this.dlg.run(archiveOk);
       }
       if (e.lock === 'boss' && !isDone('b.boss')) {
@@ -118,6 +134,7 @@ export class NightRoom extends LobbyBase {
       if (id === 'console') { await this.dlg.run([{ text: '〔監視器控制台。四個畫面輪流播放。〕' }]); await showCctv(); return; }
       if (id === 'tea') { await this.tea(); return; }
       if (id === 'safe') { await this.safe(); return; }
+      if (id === 'chair') { await this.chair(); return; }
       if (NIGHT_DOCS[id]) {
         const d = NIGHT_DOCS[id];
         await this.dlg.run([{ text: '〔你拉開抽屜，翻出一份文件。〕' }]);
@@ -126,6 +143,13 @@ export class NightRoom extends LobbyBase {
       }
       await this.dlg.run(NIGHT_LOOKS[id] ?? [{ text: '〔沒什麼特別的。〕' }]);
     });
+  }
+
+  // 監視室的椅子：椅墊下有檔案室鑰匙
+  private async chair() {
+    if (hasItem('archivekey') || isDone('b.time')) { await this.dlg.run(keyGone); return; }
+    await this.dlg.run(keyFound);
+    await this.inv.gain('archivekey');
   }
 
   // 茶水間：四題都要照小記的口味（線索散在大廳櫃台、茶水間冰箱／杯櫃／垃圾桶、監視室便條）
@@ -185,11 +209,32 @@ export class NightRoom extends LobbyBase {
     }
   }
 
+  // ── 氣氛：光暈（會閃的日光燈、螢幕）、飄浮的灰塵、暗角 ──
+  private setupAtmosphere(room: string) {
+    (NIGHT_LIGHTS[room] ?? []).forEach(l => {
+      const g = this.add.image(l.x, l.y, 'glow').setScale(l.s).setAlpha(l.a).setTint(l.tint).setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
+      if (l.flicker) this.tweens.add({ targets: g, alpha: { from: l.a, to: l.a * (1 - l.flicker) }, duration: 80 + Math.random() * 400, yoyo: true, repeat: -1, repeatDelay: 300 + Math.random() * 1800 });
+      else this.tweens.add({ targets: g, alpha: l.a * 0.85, duration: 1800 + Math.random() * 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    });
+    for (let i = 0; i < 16; i++) {
+      const m = this.add.rectangle(Math.random() * W, 30 + Math.random() * (H - 40), 1, 1, 0xdfe8ff, 0.4).setDepth(42);
+      const drift = () => this.tweens.add({
+        targets: m, x: m.x + (Math.random() - 0.5) * 40, y: m.y - 6 - Math.random() * 14, alpha: { from: 0.1, to: 0.45 }, duration: 3000 + Math.random() * 3000, yoyo: true,
+        onComplete: () => { m.setPosition(Math.random() * W, 30 + Math.random() * (H - 40)); drift(); },
+      });
+      drift();
+    }
+    if (this.renderer.type === Phaser.WEBGL) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.9, 0.3);
+  }
+
   // ── 辦公區的危險 ──
   private setupHazards() {
     this.laserG = this.add.graphics().setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
     this.cone = this.add.graphics().setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
-    this.def.hazards!.squeaks.forEach(s => this.add.rectangle(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, 0x2e3648).setStrokeStyle(1, 0x4a5468).setDepth(5));
+    this.def.hazards!.squeaks.forEach(s => {
+      if (this.textures.exists('np-squeak')) this.add.image(s.x + s.w / 2, s.y + s.h / 2, 'np-squeak').setScale(0.5).setDepth(5);
+      else this.add.rectangle(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, 0x2e3648).setStrokeStyle(1, 0x4a5468).setDepth(5);
+    });
     if (isDone('b.tea')) return;
     const y = this.def.hazards!.patrolY;
     this.clerk = this.add.sprite(this.patrol.x, y - 20, CLERK_SHEET.key, idleFrame(CLERK_SHEET, 'down')).setScale(CLERK_SHEET.scale ?? 1);
@@ -199,22 +244,22 @@ export class NightRoom extends LobbyBase {
 
   private hazards() {
     const hz = this.def.hazards!, now = this.time.now, t = now / 1000, dt = this.game.loop.delta / 1000;
-    // 紅外線：每 0.4 秒讀一次 Local Storage（F12 改成「停用」就關）
-    if (now > this.nextPoll) {
-      this.nextPoll = now + 400;
-      const off = /停|關|off|false|disable/i.test(ls(LS_LASER_KEY, '啟用'));
-      if (off && !this.lasersOff) award('laser');
-      this.lasersOff = off;
-    }
     const live = !this.busy && now > this.immuneUntil;
     const feet = { x: this.player.x, y: this.player.y - 2 };
     this.laserG.clear();
-    if (!this.lasersOff) hz.lasers.forEach((l, i) => {
-      if (Math.floor(t / 1.4) % 2 !== i % 2) return;
+    hz.lasers.forEach((l, i) => {
+      const phase = t / 1.4, on = Math.floor(phase) % 2 === i % 2;
+      if (!on) {
+        // 輪到它之前 0.5 秒先閃微光，給玩家抓空檔的線索
+        const nextIn = (Math.floor(phase) + 1 - phase) * 1.4;
+        if (nextIn < 0.5 && Math.floor(now / 90) % 2 === 0) this.laserG.fillStyle(0xff3355, 0.25).fillRect(l.x1, l.y - 1, l.x2 - l.x1, 2);
+        return;
+      }
       this.laserG.fillStyle(0xff3355, 0.9).fillRect(l.x1, l.y - 1, l.x2 - l.x1, 3);
       this.laserG.fillStyle(0xff3355, 0.25).fillRect(l.x1, l.y - 4, l.x2 - l.x1, 9);
       if (live && Math.abs(feet.y - l.y) < 5 && feet.x > l.x1 && feet.x < l.x2) this.caught('laser');
     });
+    if (live && this.laserClean && feet.y < 160) { this.laserClean = false; award('laser'); }
 
     // 地板：踩到吱吱叫，小記會走過來看
     if (live && now > this.squeakCool && !isDone('b.tea')) {
@@ -266,6 +311,7 @@ export class NightRoom extends LobbyBase {
     } else await this.dlg.run(laserHit);
     await this.dlg.run(sentBack('辦公區入口'));
     this.player.setPosition(this.entry.x, this.entry.y);
+    this.laserClean = true;
     this.immuneUntil = this.time.now + 1500;
     this.busy = false;
   }

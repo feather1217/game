@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { W } from '../config';
 import { ysort } from './room';
-import { sfx } from './audio';
+import { sfx, playMusic } from './audio';
 import { CLERK_SHEET, idleFrame } from '../data/sprites';
 import { chaseHud } from '../data/story';
 import type { LobbyBase } from '../scenes/LobbyBase';
@@ -41,6 +41,7 @@ export class Chase {
     this.spawn();
     s.chase = this;
     sfx('encounter');
+    playMusic('chase');
   }
 
   private spawn() {
@@ -124,5 +125,6 @@ export class Chase {
     this.hud.destroy();
     this.s.tweens.killTweensOf(this.alarm);
     this.alarm.destroy();
+    playMusic('stealth');
   }
 }

@@ -6,6 +6,8 @@ import { ART, ART_SCALE } from '../data/art';
 import { ZOOM } from '../systems/display';
 import { LOBBY_ART, drawClerk } from '../art/lobby';
 import { HOME_ART } from '../art/home';
+import { NIGHT_ART } from '../art/night';
+import { FORK_ART } from '../art/fork';
 
 // 沒給圖時用程式美術畫的角色：key → [寬, 高, 畫法]（兩倍精細度）
 const DRAWN_CHARS: Record<string, [number, number, (c: CanvasRenderingContext2D) => void]> = {
@@ -59,7 +61,7 @@ export class Boot extends Phaser.Scene {
     mk('wall', TS, TS, g => { g.fillStyle(0x4a3b33).fillRect(0, 0, TS, TS); g.fillStyle(0x5a4940).fillRect(0, 0, TS, 3); });
     mk('wallcold', TS, TS, g => { g.fillStyle(0x31353f).fillRect(0, 0, TS, TS); g.fillStyle(0x3b404c).fillRect(0, 0, TS, 3); });
     // 大廳與家：兩倍精細度的程式美術（src/art/lobby.ts、src/art/home.ts），顯示時縮成 0.5；有手繪圖就跳過
-    [LOBBY_ART, HOME_ART].forEach(set => Object.entries(set).forEach(([key, a]) => {
+    [LOBBY_ART, HOME_ART, NIGHT_ART, FORK_ART].forEach(set => Object.entries(set).forEach(([key, a]) => {
       if (this.textures.exists(key)) return;
       const t = this.textures.createCanvas(key, a.w, a.h)!;
       a.draw(t.getContext());
@@ -75,8 +77,19 @@ export class Boot extends Phaser.Scene {
     mk('item-coins', 12, 12, g => { g.fillStyle(0xe7bf55).fillCircle(4, 7, 3); g.fillStyle(0xe7bf55).fillCircle(8, 5, 3); g.fillStyle(0xa8822a).fillRect(3, 6, 2, 2); g.fillStyle(0xa8822a).fillRect(7, 4, 2, 2); });
     mk('item-coffee', 12, 12, g => { g.fillStyle(0x5a3a22).fillRect(3, 1, 6, 10); g.fillStyle(0xc0c6d0).fillRect(3, 1, 6, 2); g.fillStyle(0xf3f0e6).fillRect(4, 5, 4, 3); });
     mk('item-idcard', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(1, 1, 10, 10); g.fillStyle(0x3a72b5).fillRect(2, 2, 4, 5); g.fillStyle(0x8a90a3).fillRect(7, 3, 3, 1); g.fillStyle(0x8a90a3).fillRect(7, 6, 3, 1); g.fillStyle(0xd6334b).fillRect(2, 8, 4, 2); });
+    mk('item-bosscoat', 12, 12, g => { g.fillStyle(0x3b404c).fillRect(2, 1, 8, 11); g.fillStyle(0xf3f0e6).fillRect(5, 1, 2, 5); g.fillStyle(0xd6334b).fillRect(5, 3, 2, 3); });
+    mk('item-archivekey', 12, 12, g => { g.fillStyle(0xe7bf55).fillCircle(4, 4, 3); g.fillStyle(0x0b0c11).fillRect(3, 3, 2, 2); g.fillStyle(0xe7bf55).fillRect(6, 4, 5, 2); g.fillRect(9, 6, 2, 3); });
     mk('item-cert', 12, 12, g => { g.fillStyle(0xf3f0e6).fillRect(1, 0, 10, 12); g.fillStyle(0x3d5c4a).fillRect(3, 2, 6, 1); g.fillStyle(0x8a90a3).fillRect(3, 5, 6, 1); g.fillStyle(0xd6334b).fillCircle(8, 9, 2); });
-    mk('glow', 20, 20, g => { g.fillStyle(0xffe08a, 0.25).fillCircle(10, 10, 10); g.fillStyle(0xffe08a, 0.35).fillCircle(10, 10, 6); });
+    // 光暈：平滑的放射漸層，用線性過濾放大（不會變成一格一格的方塊）
+    if (!this.textures.exists('glow')) {
+      const gt = this.textures.createCanvas('glow', 32, 32)!;
+      const gc = gt.getContext(), gr = gc.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,224,138,0.55)'); gr.addColorStop(0.45, 'rgba(255,224,138,0.22)'); gr.addColorStop(1, 'rgba(255,224,138,0)');
+      gc.fillStyle = gr; gc.fillRect(0, 0, 32, 32);
+      gt.refresh();
+      gt.setFilter(Phaser.Textures.FilterMode.LINEAR);
+      (gt.customData as any).scale = 1;
+    }
 
     // 有存檔就從存檔點繼續（網址加 ?reset 可從頭開始）。
     // 開發模式（npm run dev）可以用 ?scene=Home 直接跳到某個場景；正式版沒有這些捷徑

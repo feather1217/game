@@ -7,7 +7,7 @@
 //   地磚     floor、floorcold、wall、wallcold——16×16（沒有底圖時才會用到）
 //   大廳物件 counter、ticketmachine、decoder、bench、door、vending、board、suggestbox、plant、photobooth、trash
 //   家物件   tv、wii、sofa、shelf、desk、cabinet、fridge
-//   道具圖示 item-remote、item-disk、item-report、item-tape、item-ticket、item-coins、item-coffee、item-idcard、item-cert——12×12
+//   道具圖示 item-remote、item-disk、item-report、item-tape、item-ticket、item-coins、item-coffee、item-idcard、item-cert、item-bosscoat、item-archivekey——12×12
 //   角色     另見 data/sprites.ts（有走路動畫，格式不同）
 // 物件圖的尺寸可以和佔位圖不同，碰撞框會跟著圖的大小走。
 

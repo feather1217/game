@@ -41,13 +41,13 @@ export abstract class LobbyBase extends Phaser.Scene {
   }
 
   // 沒有底圖的房間（夜間潛入的辦公區等）：佔位地磚＋四周的牆
-  protected setupBare() {
+  protected setupBare(bgKey?: string, walls?: { top: number; side: number; bottom: number }) {
     setupCamera(this);
     playMusic('bureau');
     this.cameras.main.setBackgroundColor('#0b0c11');
     this.interactables = [];
     this.solids = [];
-    this.walls = makeRoom(this, true);
+    this.walls = makeRoom(this, true, bgKey, walls);
   }
 
   // 擺一個物件；有 fn 就登記成互動點（和 Entry.ts 的 put 一樣）
