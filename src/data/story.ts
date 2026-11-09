@@ -757,13 +757,16 @@ export const huntFound: Line[][] = [
   [{ who: '小記（畫外）', text: '書桌右邊。每天坐在旁邊，從來沒發現。' }],
   [{ who: '小記（畫外）', text: '次臥衣櫃。贊助者表示，那邊的衣服也該整理了。本局只是轉達。' }],
   [{ who: '小記（畫外）', text: '沙發縫隙。第一科你已經掏過一次了。本局佩服你的耐心。' }],
-  [{ who: '小記（畫外）', text: '鞋櫃。請記得把鞋子擺回去。' }],
+  [{ who: '小記（畫外）', text: '鞋櫃上的聚寶盆。數完請放回去，一枚都不能少。' }],
   [{ who: '小記（畫外）', text: '冰箱。請不要順便吃東西。這是搜查，不是宵夜。' }],
   [{ who: '小記（畫外）', text: '廁所收納櫃。本局不追問你在裡面待了多久。' }],
   [{ who: '小記（畫外）', text: '白色鐵櫃。字母鎖第一科就開過了，證物卻一直在這裡。' }],
 ];
 export const huntLook: Line[] = [{ text: '〔它在發光。現實中的它，好像藏著什麼。〕' }];
 export const huntPrompt = '請輸入紙條上的答案。';
+// 只放拼圖、沒有謎題的點（data/hunt.ts 裡沒填 answer 的）
+export const huntPieceAsk = '這裡只有一片拼圖。收好了嗎？';
+export const huntPieceOptions = [{ label: '收好了' }, { label: '還沒找到' }];
 export const huntCancel: Line[] = [{ who: '小記（畫外）', text: '查無報告。請先去現實中搜查。' }];
 export const huntWrong: Line[] = [{ who: '小記（畫外）', text: '與證物不符。依規懲處。' }];
 export const huntRight: Line[] = [{ who: '小記（畫外）', text: '證物核對無誤。紙條旁邊應該還有一片拼圖，請一併保管。' }];

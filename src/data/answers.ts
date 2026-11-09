@@ -8,15 +8,14 @@ export const ANSWER_HASHES = {
   wii: '83be0cc17a527647afef508d64e8e91eba9ad3e72e97f8f5b8e67c7905cecd1e',     // TODO【熟練度】目前是佔位 0801
   shelf: 'c16df8d70b284ea8f2ad5f6d8e1f2c04f30f25fcb5525884609397100c30400f',   // 書桌電腦 SQL 稽核。TODO【暱稱】目前是佔位字串「【暱稱】」，要和 story.ts 的 SHELF_NICKNAME 一起換
   drawer: 'cd80cc0e6d3f4da95e6483885d58627990854853f050bb2db71a6ddad43893f5',  // 抽屜字母鎖：HOME（稽核報告頁尾的二進位，見 data/items.ts）
-  // 第二科・實境搜查：現實中每個藏寶點的紙條答案（順序對應 data/hunt.ts）。TODO 目前是佔位 h1～h8
-  hunt1: '6fb215933ed2342157ba62d2689637e7e1556dc324e662939c45d4110ce0a219',
-  hunt2: '3b72b2b188718fa880fe4824c9151a172d2b5dcc19446951673a86ed52378439',
-  hunt3: '918ea664c61d4f44f5e2925f2cb4563e721ba78315ac34d308cb611a2e00b641',
-  hunt4: 'a4cb680a03795b7d9edf73a7795f0f61e0924f0574be85846233d22bc56195db',
-  hunt5: 'be4cfeed007e4d927638d998b6168a5b9a513c19b7922b466eba45164b2e92de',
-  hunt6: 'dce67e808867e491ed8d08814397c8330bd6d86592f3dba76e89567ae4f37a4c',
-  hunt7: 'f7e76ed729a6a524fa4a54703d3786c98bb514c0fff8083ee03367b371935311',
-  hunt8: '152bee53ab93b516dcb1fc83f10c7ca22e461ff17518fb377af0877d7fe1ac22',
+  // 第二科・實境搜查：現實中每個藏寶點的紙條答案（hunt1＝第 1 個點，對應 data/hunt.ts）。冰箱（第 6 個）只放拼圖，沒有答案
+  hunt1: '144514d52996c5f69aa325e4930d5eb863364069c85edd0eb7c83bea625aa6f9',   // 主臥床頭櫃：麵包超人回憶題 1122
+  hunt2: 'f4ed775ae173cc1ed9cd21b371da68996ad9cf48196f4bf811d88b776a8373bb',   // 主臥書桌右邊：二進位 10011001101 → 1229
+  hunt3: 'eefa592ad365682e99908c6e05daa7f632f37e3fcf26758e85fe6fb813fcba46',   // 次臥衣櫃：衣服顏色密碼 → 0606
+  hunt4: 'a4cb680a03795b7d9edf73a7795f0f61e0924f0574be85846233d22bc56195db',   // TODO 沙發縫隙：ASCII 藏的英文詞（目前佔位 h4）
+  hunt5: 'be4cfeed007e4d927638d998b6168a5b9a513c19b7922b466eba45164b2e92de',   // TODO 鞋櫃：聚寶盆裡的零錢總額（目前佔位 h5）
+  hunt7: 'aa9407cfb07f80d2ac8c5f81607fd1bcd7318494f4b510d97a5da8938ef5f217',   // 廁所收納櫃：鏡像字 → 0201
+  hunt8: '152bee53ab93b516dcb1fc83f10c7ca22e461ff17518fb377af0877d7fe1ac22',   // TODO 次臥白色鐵櫃：拼圖背面 4 個字母（目前佔位 h8）
 } as const;
 
 export type AnswerId = keyof typeof ANSWER_HASHES;

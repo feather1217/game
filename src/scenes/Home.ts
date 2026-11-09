@@ -25,7 +25,7 @@ import {
   drawerLocked, drawerPrompt, drawerWrong, drawerOpen, drawerAgain, HOME_LOOKS, sealLook, doorSealLook,
   memoryIntro, memoryLines, choice1Prompt, choice1, chapter1End, CHAPTER_TITLES,
   huntIntro, huntHud, huntLook, huntPrompt, huntCancel, huntWrong, huntRight, huntNext, huntDone, frontDoorPrompt, frontDoorOptions,
-  huntWarrantTitle, huntWarrant, huntArrow, huntBanner, huntHere, huntFound, CH1_TASKS,
+  huntWarrantTitle, huntWarrant, huntArrow, huntBanner, huntHere, huntFound, CH1_TASKS, huntPieceAsk, huntPieceOptions,
 } from '../data/story';
 
 export interface HomeData { room?: string; door?: string }
@@ -421,17 +421,24 @@ export class Home extends Phaser.Scene {
       const t = huntTarget();
       if (!t) return;
       await this.dlg.run(huntLook);
-      const v = await askText(huntPrompt, '答案');
-      if (!v?.trim()) { await this.dlg.run(huntCancel); return; }
-      if (!(await check(t.answer, v))) {
-        sfx('wrong');
-        await this.dlg.run(huntWrong);
-        await punish();
+      if (t.answer) {
+        const v = await askText(huntPrompt, '答案');
+        if (!v?.trim()) { await this.dlg.run(huntCancel); return; }
+        if (!(await check(t.answer, v))) {
+          sfx('wrong');
+          await this.dlg.run(huntWrong);
+          await punish();
+          return;
+        }
+      } else if (await this.dlg.choose(huntPieceAsk, huntPieceOptions) !== 0) {
+        // 只放拼圖的點：沒有謎題，確認收好就過
+        await this.dlg.run(huntCancel);
         return;
       }
       sfx('correct');
       const n = huntStep() + 1;
       setFlag('hunt.step', n);
+      if (!t.answer) bookEvent('hunt' + n);   // 有答案的點在 check() 答對時就通知小書了
       await this.huntStamp(n);
       await this.dlg.run(huntFound[n - 1] ?? []);
       await this.dlg.run(huntRight);
