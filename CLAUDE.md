@@ -58,7 +58,9 @@ src/
     Entry.ts          序幕・入境大廳（報到口令、console 彩蛋）
     Transition.ts     結算公文轉場（可重複用，吃 TransitionData）
     Home.ts           第一科・家、第二科・實境搜查（藏寶點在 data/hunt.ts）
-    Wip.ts            暫時終點（第三科施工中，可清檔重來）
+    Wip.ts            暫時終點（第三科施工中，可清檔重來；開發模式有跳到第五科的選項）
+    LobbyBase.ts      第五科三個大廳場景共用骨架
+    Fork.ts           第五科分岔（巷口大叔）；HallA.ts 公文地獄、HallB.ts 夜間潛入、Finale.ts 真結局
 scripts/hash.mjs      產生答案雜湊
 scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/bookPages.ts（npm run book）
                       小書：systems/book.ts（解鎖、bump/award）、ui/book.ts（介面）、data/awards.ts（獎懲紀錄）
