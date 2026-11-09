@@ -11,9 +11,12 @@ import type { SealedPage } from '../data/bookPages';
 
 let opened = false;
 
-export function openBook() {
-  if (opened) return;
+// toLast＝直接捲到最後一頁（真結局用）。回傳的 Promise 在書關上時完成
+export function openBook(toLast = false): Promise<void> {
+  if (opened) return Promise.resolve();
   opened = true;
+  let closed!: () => void;
+  const done = new Promise<void>(res => { closed = res; });
   const root = document.createElement('div');
   root.className = 'book';
   root.tabIndex = -1;
@@ -31,7 +34,7 @@ export function openBook() {
   let tab: 'time' | 'awards' = 'time';
   const status = $('.status'), body = $('.body');
 
-  const close = () => { root.remove(); opened = false; };
+  const close = () => { root.remove(); opened = false; closed(); };
   $('.x').onclick = close;
   root.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   tTime.onclick = () => { tab = 'time'; sfx('select'); render(); };
@@ -96,4 +99,6 @@ export function openBook() {
   isolateKeys(root);
   sfx('confirm');
   root.focus();
+  if (toLast) body.scrollTop = body.scrollHeight;
+  return done;
 }
