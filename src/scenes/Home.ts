@@ -518,7 +518,8 @@ export class Home extends Phaser.Scene {
       if (isDone('ch1.remote')) { await this.dlg.run(sofaAgain); return; }
       markDone('ch1.remote');
       await this.dlg.run(sofaFind);
-      this.inv.gain('remote');
+      await this.inv.gain('remote');
+      await this.inv.gain('coins');
     });
   }
 

@@ -5,7 +5,7 @@ import { makeRoom, addPlayer, movePlayer, actionPressed, nearest, controlsHint, 
 import { WALL_BOTTOM } from '../art/lobby';
 import { BATTLE_END } from './Battle';
 import { check } from '../systems/verify';
-import { isDone, markDone, setCheckpoint, setFlag, getFlag } from '../systems/flags';
+import { isDone, markDone, setCheckpoint, setFlag, getFlag, addItem } from '../systems/flags';
 import { placeDeposit, decodeDeposit } from '../systems/vault';
 import { askText, askCode, isTouch } from '../ui/controls';
 import { punish } from '../ui/punishWheel';
@@ -209,6 +209,7 @@ export class Entry extends Phaser.Scene {
         sfx('stamp');
         this.cameras.main.shake(90, 0.004);
         markDone('pro.stamp');
+        addItem('ticket');   // 核過章的 A001 號碼牌從此一直帶著（第五科公文地獄會用到）
         await this.dlg.run(checkinStamped);
         return;
       }

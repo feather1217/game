@@ -30,8 +30,11 @@ export class Wip extends Phaser.Scene {
   async start() {
     await this.dlg.run(wipLines);
     for (;;) {
-      const i = await this.dlg.choose(wipRestartPrompt, wipRestartOptions);
+      // 開發用：第三、四科還沒做，先從這裡直接跳到第五科分岔（正式版沒有這個選項）
+      const opts = import.meta.env.DEV ? [...wipRestartOptions, { label: '（開發）跳到第五科分岔' }] : wipRestartOptions;
+      const i = await this.dlg.choose(wipRestartPrompt, opts);
       if (i === 0) { resetSave(); this.scene.start('Entry'); return; }
+      if (i === 2) { this.scene.start('Fork'); return; }
       await this.dlg.run(wipLines.slice(-1));
     }
   }
