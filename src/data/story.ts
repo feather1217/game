@@ -556,7 +556,7 @@ export const sofaAgain: Line[] = [{ text: '〔沙發縫裡只剩零錢。本局�
 export const wiiNoRemote: Line[] = [{ text: '〔電視櫃裡的 Wii 待機燈亮著。遙控器不在附近。〕' }];
 export const wiiScreenTitle = 'Wii';
 // 佔位框文字（data/art.ts 的 CLUES.wii 還沒放圖時顯示）
-export const wiiPlaceholder = '【這裡放你畫的 Wii 遊戲畫面】\n圖裡藏四位數熟練度' + (import.meta.env.DEV ? '\n（開發用：0801）' : '');
+export const wiiPlaceholder = '【這裡放你畫的 Wii 遊戲畫面】\n圖裡藏四位數熟練度' + (import.meta.env.DEV ? '\n（開發用：2500）' : '');
 export const wiiActions = ['輸入密碼', '關掉電視'];
 export const wiiPrompt = 'Wii・請輸入四位數';
 export const wiiRight: Line[] = [
@@ -755,7 +755,10 @@ export const huntHere: Line[] = [{ who: '小記（畫外）', text: '就是這�
 export const huntFound: Line[][] = [
   [{ who: '小記（畫外）', text: '床頭櫃。每天睡前最後看到的地方，竟然藏著證物。本局深表遺憾。' }],
   [{ who: '小記（畫外）', text: '書桌右邊。每天坐在旁邊，從來沒發現。' }],
-  [{ who: '小記（畫外）', text: '次臥衣櫃。贊助者表示，那邊的衣服也該整理了。本局只是轉達。' }],
+  [
+    { who: '小記（畫外）', text: '次臥衣櫃。贊助者表示，那邊的衣服也該整理了。本局只是轉達。' },
+    { who: '小記（畫外）', text: '紙條背面另有一行小字：「去看看鞋櫃上的聚寶盆。」……本局只是照念。' },
+  ],
   [{ who: '小記（畫外）', text: '沙發縫隙。第一科你已經掏過一次了。本局佩服你的耐心。' }],
   [{ who: '小記（畫外）', text: '鞋櫃上的聚寶盆。數完請放回去，一枚都不能少。' }],
   [{ who: '小記（畫外）', text: '冰箱。請不要順便吃東西。這是搜查，不是宵夜。' }],
@@ -818,6 +821,100 @@ export const BOOK_UI = {
 
 // 第四科過關後的轉場資料（第四科做好後在它的結尾 scene.start('Transition', FORK_TRANSITION)）
 export const FORK_TRANSITION = { to: 'Fork', step: 5, total: 5, title: '通過', line: '第五科：結訓', nextLabel: '退伍輔導局' };
+
+// ════════ 第三科・戶外活動（外勤驗證）════════
+// 現場答案已定（4 個字，雜湊在 answers.ts 的 field）。換答案：npm run hash -- field <答案>，貼進 answers.ts，
+//   並把 FIELD_LEN 改成字數（＝外勤驗證頁的格數＝後陽台門鎖輸入時的字數）。外勤驗證頁的網址是 <遊戲網址>/?field（QR code 指向這裡）。
+export const FIELD_LEN = 4;
+export const FIELD_HINTS = ['【提示一：第 3 次答錯後出現】', '【提示二：第 6 次答錯後出現，更明顯】'];
+export const fieldTexts = {
+  title: '退伍輔導局・外勤驗證',
+  sub: '外勤專用頁面（受評人本人使用）',
+  req: (n: number) => `請輸入現場看到的詞（${n} 個字）。答錯不受懲處，本局只是在旁邊看著。`,
+  submit: '送出驗證',
+  ok: '外勤驗證通過。請回到遊戲，在家裡後陽台的門輸入同一個詞。',
+  done: '已通過',
+  bad: '查無此答案。請再看一次現場。',
+};
+
+export const ch3Out: Line[] = [
+  { who: '小記', text: '受評人準備外出。依規定，外勤須有人陪同。' },
+  { who: '小記', text: '本局已確認：贊助者就在你旁邊。' },
+  { who: '小記', text: '請依拼好的地圖前往現場，找到招牌或告示上的詞。' },
+  { who: '小記', text: '地圖背面有一個 QR code。現場用手機掃描、輸入，本局會幫你核對。' },
+  { who: '小記', text: '回家後，在後陽台的門輸入同一個詞。本局在家等你。' },
+  { text: '〔大門開了。……是現實的那一扇。〕' },
+];
+export const CH3_TASKS = {
+  go: '評估項目：依拼好的地圖前往外勤地點（現實）',
+  lock: '評估項目：回家，把現場的詞輸入後陽台的門',
+};
+export const CH4_TASK = '評估項目：到客廳電視前，接受結訓筆試';
+export const frontDoorAgain: Line[] = [
+  { text: '〔大門。外勤中的受評人不需要再開一次，除非你忘了帶地圖。〕' },
+  { who: '小記', text: '地圖背面有 QR code。掃了就知道。' },
+];
+export const balconyLockLook = (n: number): Line[] => [
+  { text: `〔後陽台的門上有一個密碼鎖：${n} 個字的格子，要輸入的是文字，不是數字。〕` },
+];
+export const balconyPrompt = '後陽台・請輸入現場看到的詞';
+export const balconyWrong: Line[] = [{ text: '〔鎖頭喀了一聲，沒有反應。本局不懲處，只是用眼神看著你。〕' }];
+export const balconyOpen: Line[] = [
+  { text: '〔喀。後陽台的門開了，涼風灌進來。〕' },
+  { who: '小記（畫外）', text: '現場答案核對無誤。第三科合格。' },
+  { who: '小記（畫外）', text: '後陽台已解封。洗衣機的內容物，本局不負責。' },
+];
+export const ch3End: Line[] = [
+  { who: '小記（畫外）', text: '接下來是第四科：結訓筆試。' },
+  { who: '小記（畫外）', text: '請到客廳電視前就座。本局會在電視上出題。' },
+];
+
+// ── 後陽台小場景（scenes/Balcony.ts）──
+// TODO（擁有者）：把【】換成真實的日期暗示／私人梗。
+export const BALCONY_LOOKS: Record<string, Line[]> = {
+  washer: [
+    { text: '〔洗衣機。滾筒裡只有一隻襪子。……永遠只有一隻。〕' },
+    { text: '〔濾網上卡著一張洗過的收據，字跡糊了，只認得出：【日期暗示】。〕' },
+  ],
+  washer2: [{ text: '〔你又開了一次洗衣機。這次裡面是空的。你有一種被洗衣機耍了的感覺。〕' }],
+  rack: [
+    { text: '〔曬衣架上掛著：軍綠色內衣、灰色 T 恤、一條被曬到變硬的毛巾。〕' },
+    { text: '〔毛巾角落縫著一小塊布，上面繡著：【日期暗示】。〕' },
+  ],
+  plant: [{ text: '〔後陽台的盆栽。葉子上貼著：「請勿澆水。你不是它主人。」〕' }],
+  slippers: [{ text: '〔一雙拖鞋。左右腳尺寸不同。……本局不予置評。〕' }],
+  view: [
+    { text: '〔欄杆外是別人家的後陽台，也在曬衣服。大家都過得很平凡。〕' },
+    { who: PLAYER, text: '……原來外面是這個樣子。' },
+  ],
+  basket: [{ text: '〔洗衣籃。裡面是待洗衣物，最上面那件是你的。……不是遊戲裡的，是真的。〕' }],
+};
+export const balconyBack: Line[] = [{ text: '〔你回到客廳。電視自己亮了。〕' }];
+
+// ════════ 第四科・結訓筆試（scenes/Quiz.ts；題目在 data/quiz.ts）════════
+export const quizIntro: Line[] = [
+  { text: '〔電視亮了。雜訊閃了幾下，畫面裡出現小記。〕' },
+  { who: '小記（視訊）', text: '第四科：結訓筆試。共 10 題，選擇題。' },
+  { who: '小記（視訊）', text: '答對 7 題及格。不及格，不重考。' },
+  { who: PLAYER, text: '……不重考？那不及格要怎樣？' },
+  { who: '小記（視訊）', text: '不予置評。請作答。' },
+];
+export const quizPass: Line[] = [
+  { who: '小記（視訊）', text: '評分完畢。答對 {score} 題，及格。' },
+  { who: '小記（視訊）', text: '本局對你的社會適應能力，感到……可以接受。' },
+];
+export const quizPerfect: Line[] = [{ who: '小記（視訊）', text: '全對。……本局懷疑你事先看過考卷。' }];
+export const quizFail: Line[] = [
+  { who: '小記（視訊）', text: '評分完畢。答對 {score} 題，不及格。' },
+  { who: PLAYER, text: '……所以？' },
+  { who: '小記（視訊）', text: '依規定，不及格者不重考。' },
+  { who: '小記（視訊）', text: '但是——贊助者剛剛簽了一份《補考免除同意書》。' },
+  { who: PLAYER, text: '她什麼時候簽的？' },
+  { who: '小記（視訊）', text: '開場前。她說「他一定會不及格」。' },
+  { who: '小記（視訊）', text: '依規，補考免除者須接受懲罰轉盤一次。請。' },
+];
+export const quizFailAfter: Line[] = [{ who: '小記（視訊）', text: '轉盤結案。第四科，視同通過。' }];
+export const quizAsk = (n: number, total: number, q: string) => `第 ${n} / ${total} 題　${q}`;
 
 export const ch4End: Line[] = [
   { who: '小記', text: '四科都過了。回局裡辦結訓吧。' },
@@ -1019,7 +1116,7 @@ export const nightBoard: Line[] = [
   { text: '〔失物招領：主管外套遺留於等候椅，請失主領回。（讀卡機只認制服。）〕' },
   { text: '〔下方小字：本局沒有加班費。〕' },
 ];
-export const counterSign: Line[] = [{ text: '〔櫃台上立著一塊服務時間牌：「服務時間　08:30 ─ 17:30」。〕' }];
+export const counterSign: Line[] = [{ text: '〔櫃台上立著一塊服務時間牌：「服務時間　依規定。」〕' }];
 export const counterOnPhone: Line[] = [{ who: '小記（講電話中）', text: '……是。是。我知道。' }];
 
 export const readerLocked: Line[] = [
@@ -1036,7 +1133,10 @@ export const coatFound: Line[] = [
   { text: '〔你把它拿走了。小記的手電筒似乎沒有注意到。〕' },
 ];
 export const coatGone: Line[] = [{ text: '〔椅背上空空的。你有種被椅子責怪的感覺。〕' }];
-export const safeLook: Line[] = [{ text: '〔保險櫃，四位數密碼鎖。〕' }];
+export const safeLook: Line[] = [
+  { text: '〔保險櫃，四位數密碼鎖。〕' },
+  { text: '〔旁邊貼著一張便條：「時＋分，不含冒號。（辦公區的桌上有人寫過。）」〕' },
+];
 export const safePrompt = '保險櫃・請輸入四位數密碼';
 export const safeWrong: Line[] = [{ text: '〔保險櫃發出刺耳的嗶聲。〕' }];
 export const safeOpen: Line[] = [
@@ -1132,9 +1232,18 @@ export const officeIntro: Line[] = [
 export const laserHit: Line[] = [{ text: '〔紅外線被切斷。警報嗶了一聲，又自己安靜了。〕' }];
 export const squeakText = '吱——';
 export const NIGHT_LOOKS: Record<string, Line[]> = {
-  desk1: [{ text: '〔桌上放著一份未批的公文：「請於下班前完成。」「下班」兩個字被人用立可白塗掉了。〕' }],
-  desk2: [{ text: '〔抽屜裡全是紅色的「不合格」章，數量驚人。其中一顆的握把，被磨得特別亮。〕' }],
-  desk3: [{ text: '〔電腦的螢幕保護程式：「本局為您服務」。服務對象一欄是空的。〕' }],
+  desk1: [
+    { text: '〔桌上放著一份未批的公文：「請於 17 時下班前完成。」〕' },
+    { text: '〔「17 時」後面本來還有分鐘數，被人用立可白整個塗掉了。〕' },
+  ],
+  desk2: [
+    { text: '〔桌牌：「小記　第七櫃台（夜間代班）」。〕' },
+    { text: '〔抽屜裡全是紅色的「不合格」章，數量驚人。其中一顆的握把，被磨得特別亮。〕' },
+  ],
+  desk3: [
+    { text: '〔電腦的螢幕保護程式：「本局為您服務」。服務對象一欄是空的。〕' },
+    { text: '〔螢幕邊貼著打卡須知：「本局所有時間，分鐘數一律為 30。不接受 29，也不接受 31。」〕' },
+  ],
   trashB: [{ text: '〔垃圾桶裡有一堆用過的烏龍茶包。喝茶的人心意已決。〕' }],
   fridge: [
     { text: '〔冰箱上貼著便條：「糖：不要。我說不要就是不要。」〕' },
@@ -1148,13 +1257,35 @@ export const NIGHT_LOOKS: Record<string, Line[]> = {
   portrait: [{ text: '〔牆上掛著「主管」的肖像：一個空白的相框。主管本人在午休，已經午休三年。〕' }],
   bossdesk: [{ text: '〔桌上有一張感謝狀：「贊助者敬贈」。還有一杯沒喝完的茶，涼了。〕' }],
   plant: [{ text: '〔是塑膠盆栽。你剛才的偽裝，原來是這個。〕' }],
+  plant2: [{ text: '〔又一盆塑膠盆栽。主管室的這盆，葉子上還貼了一張「請勿澆水」。〕' }],
+  dchair1: [{ text: '〔辦公椅。椅背上掛著一件外套，是你剛才那件的同款。……本局採購是批量的。〕' }],
+  dchair2: [{ text: '〔辦公椅，坐墊中間凹了一塊。小記每天坐的位置分毫不差。〕' }],
+  dchair3: [{ text: '〔辦公椅。扶手上有咬過的痕跡。你決定不去想是誰咬的。〕' }],
+  bin: [{ text: '〔垃圾桶裡是被揉掉的紅色「不合格」通知單。你沒有翻，因為上面有你的名字。〕' }],
+  bucket: [{ text: '〔拖把和水桶。桶裡的水是熱的。……有人剛用過。〕' }],
+  chair2: [{ text: '〔監視室的第二張椅子。椅背上貼著：「這張是備用的，備用的意思是沒人坐」。〕' }],
+  boxes3: [{ text: '〔紙箱，封著「待銷毀」。你搖了搖，裡面是一整箱沒有人讀過的申訴單。〕' }],
+  boxes2: [{ text: '〔紙箱。裡面全是同一種文具，筆蓋都沒拆。〕' }],
+  ladder: [{ text: '〔梯子靠著牆。上面沒有東西，也沒有人知道它為什麼在這裡。〕' }],
+  cart: [{ text: '〔推車上堆滿卷宗。最上面一本的封面寫著：「申訴單處理流程（草案，已擱置三年）」。〕' }],
+  bchair: [{ text: '〔主管椅。皮革有一點塌，椅背上有一個午睡的人形。主管果然在午休。〕' }],
+  trophy: [
+    { text: '〔獎盃櫃。三座金色獎盃，底座都刻著同一行字：「年度最佳午休」。〕' },
+    { text: '〔旁邊有一張卡片：「恭喜連續三年蟬聯。」〕' },
+  ],
+  liquor: [{ text: '〔酒櫃。打開一看，每一瓶都是茶葉。小記的主管，同樣愛喝茶。〕' }],
+  lamp: [{ text: '〔落地燈。燈罩的角度，剛好能照到那張空白肖像。〕' }],
+  golf: [{ text: '〔高爾夫球袋。裡面只有一支球桿，其他全是原子筆。〕' }],
+  sofa: [{ text: '〔皮沙發。坐墊中間有一個人形的凹陷，邊緣還有一張壓皺的便條：「午休請勿打擾」。〕' }],
+  coffeetable: [{ text: '〔茶几上放著兩個杯子，一個空的，一個印著「贊助者」。……她來過？〕' }],
+  globe: [{ text: '〔地球儀。台灣被人用紅筆圈了一圈，旁邊寫著：「出差？」。〕' }],
 };
 export const NIGHT_DOCS: Record<string, { title: string; text: () => string }> = {
   c1: { title: '懲處簽呈', text: () => `懲處簽呈（受評人：{name}）\n────────────\n累計懲處：${getPunish()} 次\n處理意見：本局深感欣慰\n備註：此人轉盤手氣不佳` },
-  c2: { title: '本局沿革', text: () => '退伍輔導局　沿革\n────────────\n成立：第 25 年\n慶祝活動：無\n備註：無人記得' },
+  c2: { title: '本局沿革', text: () => '退伍輔導局　沿革\n────────────\n成立：第 5 年\n慶祝活動：無\n備註：無人記得' },
   c3: { title: '贊助者來函', text: () => '致　退伍輔導局：\n\n本次評估費用，由我全額負擔。\n請務必認真惡搞。\n\n　　　　　　——贊助者' },
   c4: { title: '預算表', text: () => '項目　　　　　數量\n────────────\n紅內褲　　　　x 1\n手電筒電池　　x 99\n烏龍茶包　　　x ∞\n懲罰轉盤保養費 x 1' },
-  c5: { title: '機密：主管室門鎖', text: () => '【機密】主管室門鎖密碼（四位數）\n────────────\n前兩碼：請見第七櫃台\n後兩碼：本局成立年數\n\n（請勿告訴任何人。尤其是那位大叔。）' },
+  c5: { title: '機密：主管室門鎖', text: () => '【機密】主管室門鎖密碼（四位數）\n────────────\n前兩碼：請見辦公區小記的桌牌\n後兩碼：本局成立年數（個位數請補零）\n\n（請勿告訴任何人。尤其是那位大叔。）' },
   c6: { title: '申訴單', text: () => '申訴單　累計 1,024 份\n────────────\n處理狀態：全部未讀\n承辦人：小記\n備註：她有看，只是不想回' },
 };
 function getPunish() { return (JSON.parse(localStorage.getItem('retire-bureau:save:v1') ?? '{}').flags?.punishNo as number) ?? 0; }
@@ -1244,6 +1375,40 @@ export const chaseLobbyGo: Line[] = [
   { text: '〔大廳。所有窗口的小記同時站了起來。〕' },
   { who: '小記們（合聲）', text: '請留步。依規定，離開前請先辦理離局手續。' },
 ];
+// ── 大追逐：門後的迷宮（scenes/ChaseMaze.ts）──
+export const mazeIntro: Line[] = [
+  { text: '〔走廊盡頭，三扇門並排。身後的腳步聲越來越近。〕' },
+  { who: '大叔（電話）', text: '出口都是假的！真的那扇，門上寫的是「請勿進入」！' },
+  { who: PLAYER, text: '……為什麼？' },
+  { who: '大叔（電話）', text: '她們是公務員。「請勿進入」的門，她們最後才會想到要進。' },
+];
+export const mazeDoorJoke: Record<string, Line[]> = {
+  員工專用: [{ text: '〔你衝進「員工專用」。裡面的員工——不，是儲藏室。〕' }],
+  緊急出口: [{ text: '〔你衝進「緊急出口」。緊急狀況是這扇門通到儲藏室。〕' }],
+  請勿進入: [
+    { text: '〔你衝進「請勿進入」。門在你身後自動鎖上，小記們整齊地停在門外。〕' },
+    { who: '小記們（合聲）', text: '……請勿進入。' },
+    { text: '〔她們真的沒進來。但是牆壁開始移動。〕' },
+  ],
+  出口: [
+    { text: '〔你衝出門——這是儲藏室。〕' },
+    { who: '大叔（電話）', text: '那是假的！風！出口一定有風！' },
+  ],
+};
+export const mazeClosetIn: Line[] = [
+  { text: '〔……掃把、拖把、一箱烏龍茶包。這是儲藏室，只有一扇門。〕' },
+  { text: '〔門縫外有影子在排隊。〕' },
+];
+export const mazeClosetBack: Line[] = [{ text: '〔你把門推開一條縫，確認影子換班了，閃身出去。〕' }];
+export const mazeArchiveIn: Line[] = [
+  { text: '〔門後是檔案迷宮。兩排檔案櫃把路擋成蛇形，盡頭有一道出口的光。〕' },
+  { who: '大叔（電話）', text: '她們會從後面追，也可能從前面堵你。繞過去！按空白推倒檔案櫃！' },
+];
+export const mazeConfIn: Line[] = [
+  { text: '〔最後一間：會議室。三扇「出口」，沒有一扇看起來比較真。〕' },
+  { who: '大叔（電話）', text: '看紙！風會往真的出口吹！' },
+];
+
 export const chaseBigCaught: Line[] = [
   { who: '小記們（合聲）', text: '請至櫃台辦理離局手續。' },
   { text: '〔你被請回了原地。……她們還給你重新跑一次的機會。〕' },

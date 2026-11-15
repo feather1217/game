@@ -4,6 +4,55 @@ export interface SealedPage { id: string; hint: string; event: string; check: st
 
 export const BOOK_PAGES: SealedPage[] = [
   {
+    "id": "p07",
+    "hint": "【還沒取得時的提示】",
+    "event": "hunt3",
+    "check": "ee1d01f3e7970039db26645ccc4b9f5c36175cad0ff80930b72e1281dc173c19",
+    "data": "+hIuRkkTLT9g23gW1sdCXOoaJokwEMTpifYp1Hk5n7tU1iHrGEz3wG5PSp/J5BxhnnUmtoSNV4SUXlp5/0d1cYrqttGwa3GC+Nolohq9C8JHsClFYl7lWuq/l67DatsAKl7q9XbeqgTtDGlEr58tDX7S7AmAvTbyZxf/GZd4CaQD+0l4KuOdfPCAxw=="
+  },
+  {
+    "id": "p09",
+    "hint": "【還沒取得時的提示】",
+    "event": "bossdoor",
+    "check": "cfc8dd68ec56fd7193bfff2c9a9e63da1607285696031aecfb8c2ad9b6dced47",
+    "data": "SUJlIz5rbPcIhUQ4yeJxW5EXx14qQywi0fkNMSiYZbUO1G+yahqd5Q9uZnQsOgq1Uj9+lgn/DXvdiX5PqhxCVzZXoNbrizaCaAm+9zd/EeqK1Aq06qUAUz2X5sW6tM2tHVaYQ/qfbsvPoIJ4oxF45X6MGnpi8AD0wTGuXgtNVrp+9KcmCf9YFIH4e8aCnbql0WTewHOe"
+  },
+  {
+    "id": "p06",
+    "hint": "【還沒取得時的提示】",
+    "event": "ch2",
+    "check": "7182fddca37e09ff1ec9b19d2acbebc2c3b80dac808058c3911a8f40751e3e01",
+    "data": "C0p62MihfJPp3CTKv2PbPYNsCZ3dxhuLTa2UdMCPcqbyWSqf0kzi1FYwtLypMI37Rp8BLkZEjF7lM5FtGP62dp+LeOvzN+RI95ac6APoKD02rGg9lnEvEzSoiLAh3k8XduPgQJtISKPnO0MKbm9R4C9iwdiNVNEStxJJiZrG2xlpjy+BEqNWCCy6xw=="
+  },
+  {
+    "id": "p05",
+    "hint": "【還沒取得時的提示】",
+    "event": "hunt7",
+    "check": "389eee1d01eb7d9bfa494772ecd719a407d6fae17065b206c2a215b8c46bc2dd",
+    "data": "WCzDmQEzp8/l8uxeUGgxxAysHkvUv2/aYvZfxSziWPC9BeXTyzrpINGu87i/PgDi2K+rSSZAPuovJYkQ2M3RId+W2qxiEDdL+Il88AVqx5yXnkGpgVOtxMGVZZwb4OH2HO3K+sMER3dBEZzuuXf/eXdqWXHB4n/1wFUYbKYLesQMae2zHXWbPVe9ew=="
+  },
+  {
+    "id": "p04",
+    "hint": "【還沒取得時的提示】",
+    "event": "hunt2",
+    "check": "fbf8a78c0eb0136e2454d4f0e1e5a6ed54544c3a6d2f4e5d92a3c417c2c4b132",
+    "data": "L5wSDh2w+xXalQB+L0UHfi1ve31TcnTnwudoSq+i2EpUiaunD9LrIYoQu23FSBlLQnFrhOzJmuHgiDKw2flbHW5yBX9QyddFAmbSLVLxZGtdBldP5pWPeu2KMt8xV9sT3l7xcALOz3rzoC2F7gfd8/EuhjBgY3HSXYeH4qGRv/bCqD6hCKG6y+axPJgCAKWt"
+  },
+  {
+    "id": "p08",
+    "hint": "【還沒取得時的提示】",
+    "event": "hunt5",
+    "check": "3004b17f8314f336077beccd4ad77d09a9711e1f1bf2a5a89276fcd6c6a3dc5a",
+    "data": "SxoR9tMcQXBdl3PybLNllqeVsYz3cu+CCsMLnZoW4ByPJUzYNROxh6wmkodAzMqsUJ+I10ZyCbi4pyWmjeuaXHekznMPsG6ko79Q/zaR7QqebJur8PN/to+ifUcYLzK30O7OM0MFfcnWp/zb0sylIISuMViUmzXqX6kZHB2fIRJ8Mc//2kKsEg=="
+  },
+  {
+    "id": "p10",
+    "hint": "【還沒取得時的提示】",
+    "event": "endingB",
+    "check": "58798d17e20c0b7e3e20ada0b99b786fb0b97e78d8e08c9fcf5be6c020c61fcc",
+    "data": "4qyOSY64KUhp5JtM5inftUHLAxcZEkhM7NAA6BoqD4Npn/8oTreFsqVo8vjP1Z+ORs/8g9gMrJDevqgCjejrnWU22B6+HS0oJ2vWnyEnmhILWR1ks1gH/hsl6kfBKiy6MmYK4lB3HK6DW5LpeU1BICkvPQsfL6iMxVb84VBbvuut4R9DrKQM5O8+uQ2BvQ=="
+  },
+  {
     "id": "p03",
     "hint": "【還沒取得時的提示】",
     "event": "ch1",
@@ -16,55 +65,6 @@ export const BOOK_PAGES: SealedPage[] = [
     "event": "decoderlock",
     "check": "35772fb6353a2fe4409c29cf9d9700bd4ed61ccff947dc9de20f1821e2834f0e",
     "data": "b/e2ZMUtpK4nxLbqCeTHsymSnaGcYthSmroRIzB/k/gDIPOLa+V2m2zm2do+SJd8/IaPR48DO8wfieLvOlTLDaIwHf4ryiDZ12Ks8LN/0x1CkANjyDjffiCz9UTCRRlTbHKEYJXEXsJGWTr2wEn9rtNP6W4aT3pF/smpgQumG5rTQN7P32dsq1SquhOWig=="
-  },
-  {
-    "id": "p07",
-    "hint": "【還沒取得時的提示】",
-    "event": "hunt3",
-    "check": "ee1d01f3e7970039db26645ccc4b9f5c36175cad0ff80930b72e1281dc173c19",
-    "data": "+hIuRkkTLT9g23gW1sdCXOoaJokwEMTpifYp1Hk5n7tU1iHrGEz3wG5PSp/J5BxhnnUmtoSNV4SUXlp5/0d1cYrqttGwa3GC+Nolohq9C8JHsClFYl7lWuq/l67DatsAKl7q9XbeqgTtDGlEr58tDX7S7AmAvTbyZxf/GZd4CaQD+0l4KuOdfPCAxw=="
-  },
-  {
-    "id": "p05",
-    "hint": "【還沒取得時的提示】",
-    "event": "hunt7",
-    "check": "389eee1d01eb7d9bfa494772ecd719a407d6fae17065b206c2a215b8c46bc2dd",
-    "data": "WCzDmQEzp8/l8uxeUGgxxAysHkvUv2/aYvZfxSziWPC9BeXTyzrpINGu87i/PgDi2K+rSSZAPuovJYkQ2M3RId+W2qxiEDdL+Il88AVqx5yXnkGpgVOtxMGVZZwb4OH2HO3K+sMER3dBEZzuuXf/eXdqWXHB4n/1wFUYbKYLesQMae2zHXWbPVe9ew=="
-  },
-  {
-    "id": "p10",
-    "hint": "【還沒取得時的提示】",
-    "event": "endingB",
-    "check": "58798d17e20c0b7e3e20ada0b99b786fb0b97e78d8e08c9fcf5be6c020c61fcc",
-    "data": "4qyOSY64KUhp5JtM5inftUHLAxcZEkhM7NAA6BoqD4Npn/8oTreFsqVo8vjP1Z+ORs/8g9gMrJDevqgCjejrnWU22B6+HS0oJ2vWnyEnmhILWR1ks1gH/hsl6kfBKiy6MmYK4lB3HK6DW5LpeU1BICkvPQsfL6iMxVb84VBbvuut4R9DrKQM5O8+uQ2BvQ=="
-  },
-  {
-    "id": "p09",
-    "hint": "【還沒取得時的提示】",
-    "event": "endingA",
-    "check": "2a34c1934bc38570ec27929352b100c2353a36d7febbd3b4951c7a46d6a8fbce",
-    "data": "X1yrvaQWp/dJ4iYMJIv2M9seYOl2Lhu8B5KUccii/64ycl2zxLfc6UNRNKhJhBiqMxahasWX4PfPzCCUXBSQvjYK0D1FcLao7EDrxVhgyEntzKBQZsTyQ1dSaKbfKmrJl/csjpXk6zY0vuFnkeWGmRjvg3y78CVMMKftzNGA8t7rNcSC8FHMYG3ywazLfFA/4UZKT6Vm"
-  },
-  {
-    "id": "p06",
-    "hint": "【還沒取得時的提示】",
-    "event": "ch2",
-    "check": "7182fddca37e09ff1ec9b19d2acbebc2c3b80dac808058c3911a8f40751e3e01",
-    "data": "C0p62MihfJPp3CTKv2PbPYNsCZ3dxhuLTa2UdMCPcqbyWSqf0kzi1FYwtLypMI37Rp8BLkZEjF7lM5FtGP62dp+LeOvzN+RI95ac6APoKD02rGg9lnEvEzSoiLAh3k8XduPgQJtISKPnO0MKbm9R4C9iwdiNVNEStxJJiZrG2xlpjy+BEqNWCCy6xw=="
-  },
-  {
-    "id": "p08",
-    "hint": "【還沒取得時的提示】",
-    "event": "ch4",
-    "check": "d8258cf93402c075b52500e550b58b9a854dc942194df7f9061671d8fbbd8bc8",
-    "data": "HSblTMC5pnJtEcB6lvDsmvgVxcTPaod+aZM2bR+QmzQzqdfuMni5SF68K8y7eqrHKmlJVS1yT+Z7tszuwRdzvGuTZ6l1D4ORdPwrDyW577U/2A0J7wq8rrgkDtKbcjzNd+hkbiTcv1wqq+D37QJa71YDJAh02NyM0ILhe4FVqNd3lzWG3Q2YiQ=="
-  },
-  {
-    "id": "p04",
-    "hint": "【還沒取得時的提示】",
-    "event": "hunt2",
-    "check": "fbf8a78c0eb0136e2454d4f0e1e5a6ed54544c3a6d2f4e5d92a3c417c2c4b132",
-    "data": "L5wSDh2w+xXalQB+L0UHfi1sdLz/0TG8mLk0SrmiSaK6DVUO0kObgjzaVINaj65TTLCfcXAFOD5HwlevmKlySQhbcdLZAxeZhsR5YQu/YSoYVxlA/onBbO0axi65l3bBVCWWemOa+BK+t2/3w3aN2YpCo0nr2rsLrBZzUbmfr7Wf73uxALqqhg=="
   },
   {
     "id": "p01",

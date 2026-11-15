@@ -13,6 +13,10 @@ import { HallA } from './scenes/HallA';
 import { HallB } from './scenes/HallB';
 import { Finale } from './scenes/Finale';
 import { NightRoom } from './scenes/NightRoom';
+import { ChaseMaze } from './scenes/ChaseMaze';
+import { Balcony } from './scenes/Balcony';
+import { Quiz } from './scenes/Quiz';
+import { mountField } from './ui/field';
 import { resetSave } from './systems/flags';
 import { mountAudio } from './systems/audio';
 import { CANVAS_W, CANVAS_H, patchTextResolution } from './systems/display';
@@ -54,7 +58,7 @@ function boot() {
     backgroundColor: '#0b0c11',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, width: W, height: H, debug: false } },
-    scene: [Boot, Entry, Battle, Transition, Home, Wip, Fork, HallA, HallB, NightRoom, Finale],
+    scene: [Boot, Entry, Battle, Transition, Home, Wip, Fork, HallA, HallB, NightRoom, ChaseMaze, Balcony, Quiz, Finale],
   });
   if (import.meta.env.DEV) {
     (window as any).__game = game;   // 開發用：從 console 或測試腳本操作場景
@@ -62,8 +66,10 @@ function boot() {
   }
 }
 
-// 等字型載入再啟動，避免 Phaser 先用 fallback 字繪製
-if (document.fonts && (document.fonts as any).load) {
+// 網址加 ?field＝第三科的外勤驗證頁（地圖背面的 QR code 指向這裡）：只顯示驗證頁，不啟動遊戲
+if (params.has('field')) {
+  Promise.all([document.fonts.load('16px "DotGothic16"'), document.fonts.load('12px "Noto Sans TC"')]).catch(() => 0).then(mountField);
+} else if (document.fonts && (document.fonts as any).load) {
   Promise.all([
     document.fonts.load('12px "Noto Sans TC"'),
     document.fonts.load('16px "DotGothic16"'),

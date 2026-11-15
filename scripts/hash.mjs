@@ -1,6 +1,6 @@
 // 產生答案雜湊，貼進 src/data/answers.ts
 // 用法：npm run hash -- <答案ID> <答案>
-//   例：npm run hash -- wii 0801
+//   例：npm run hash -- wii 2500
 import { createHash } from 'node:crypto';
 
 const [id, ...rest] = process.argv.slice(2);

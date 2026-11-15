@@ -8,6 +8,7 @@ import { LOBBY_ART, drawClerk } from '../art/lobby';
 import { HOME_ART } from '../art/home';
 import { NIGHT_ART } from '../art/night';
 import { FORK_ART } from '../art/fork';
+import { BALCONY_ART } from '../art/balcony';
 
 // 沒給圖時用程式美術畫的角色：key → [寬, 高, 畫法]（兩倍精細度）
 const DRAWN_CHARS: Record<string, [number, number, (c: CanvasRenderingContext2D) => void]> = {
@@ -61,7 +62,7 @@ export class Boot extends Phaser.Scene {
     mk('wall', TS, TS, g => { g.fillStyle(0x4a3b33).fillRect(0, 0, TS, TS); g.fillStyle(0x5a4940).fillRect(0, 0, TS, 3); });
     mk('wallcold', TS, TS, g => { g.fillStyle(0x31353f).fillRect(0, 0, TS, TS); g.fillStyle(0x3b404c).fillRect(0, 0, TS, 3); });
     // 大廳與家：兩倍精細度的程式美術（src/art/lobby.ts、src/art/home.ts），顯示時縮成 0.5；有手繪圖就跳過
-    [LOBBY_ART, HOME_ART, NIGHT_ART, FORK_ART].forEach(set => Object.entries(set).forEach(([key, a]) => {
+    [LOBBY_ART, HOME_ART, NIGHT_ART, FORK_ART, BALCONY_ART].forEach(set => Object.entries(set).forEach(([key, a]) => {
       if (this.textures.exists(key)) return;
       const t = this.textures.createCanvas(key, a.w, a.h)!;
       a.draw(t.getContext());

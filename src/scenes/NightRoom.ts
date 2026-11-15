@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { W, H } from '../config';
 import { LobbyBase } from './LobbyBase';
 import { breathe, ysort } from '../systems/room';
-import { isDone, markDone, setCheckpoint, hasItem } from '../systems/flags';
+import { isDone, markDone, setCheckpoint, hasItem, setFlag } from '../systems/flags';
 import { Inventory } from '../systems/inventory';
 import { askCode } from '../ui/controls';
 import { showViewer } from '../ui/viewer';
@@ -73,7 +73,7 @@ export class NightRoom extends LobbyBase {
   // ── 擺設與門 ──
   private addProp(p: NProp) {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2, d = depthAt(p.y + p.h);
-    const key = 'np-' + p.id;
+    const key = 'np-' + (p.tex ?? p.id);
     if (this.textures.exists(key)) {
       this.add.image(cx, cy, key).setScale(0.5).setDepth(d);
       // 牆上掛的（白板、肖像、窗邊）不用腳下影子
@@ -342,26 +342,13 @@ export class NightRoom extends LobbyBase {
     this.busy = false;
   }
 
-  // 大追逐：保險櫃開了以後。全體小記從走廊兩端和檔案室衝出來，要一路跑到大廳的門
+  // 大追逐：保險櫃開了以後。走廊兩端傳來腳步聲 → 衝進一扇扇不同空間的門（ChaseMaze）
   private async officeChase() {
     this.busy = true;
     await this.dlg.run(chaseOfficeGo);
-    const out = this.def.exits.find(e => e.id === 'lobby')!;
-    const start = { x: this.entry.x, y: this.entry.y };
-    const chase = new Chase(this, {
-      spawns: [{ x: 40, y: 118 }, { x: 440, y: 150 }, { x: 80, y: 52 }],
-      speed: 52, maxSpeed: 70,
-      escape: () => Math.hypot(this.player.x - out.ix, this.player.y - out.iy) < 16,
-      onEscape: () => { chase.destroy(); sfx('door'); this.fadeTo('HallB', { chase: true }); },
-      onCaught: async () => {
-        this.busy = true;
-        await this.dlg.run(chaseBigCaught);
-        this.player.setPosition(start.x, start.y);
-        chase.restart();
-        this.busy = false;
-      },
-    });
-    this.busy = false;
+    sfx('encounter');
+    setFlag('mazeCaught', 0);   // 新的一輪：被抓次數歸零（越獄高手／被抓三次的成就以此計算）
+    this.fadeTo('ChaseMaze', { room: 'hall' });
   }
 
   update() {

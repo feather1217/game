@@ -156,7 +156,6 @@ function bgArchive(c: C) {
   // 牆上索引表
   plaque(c, 200, 12, 120, 26, '檔案索引', '#c9bb98'); plaque(c, 340, 14, 60, 22, '機密', '#b64a4a');
   // 垃圾與紙箱角落
-  box(c, 60, 470, 70, 36, '#7a6244'); r(c, 62, 472, 66, 8, '#9a7c54'); text(c, '待銷毀', 95, 492, 12, '#3b2c18');
   sideWalls(c);
   dither(c, 330, 120, 300, 300, 'rgba(255,230,170,0.04)', (x, y) => Math.abs(x - 480) < 150 - (y - 120) * 0.3);
 }
@@ -364,13 +363,184 @@ function doorBottom(c: C) {           // 72×20：下牆的門（門框上緣＋
   r(c, 8, 15, 56, 4, '#2a2218');
 }
 
+// ════════ 精緻化：光影、顆粒、地面痕跡與房間專屬的擺設（只畫在底圖裡，不擋路）════════
+
+// 橢圓放射光（地板光池、落地燈）
+function pool(c: C, cx: number, cy: number, rx: number, ry: number, rgb: string, a: number) {
+  c.save(); c.translate(cx, cy); c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.6, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore();
+}
+function shadowStrip(c: C, x: number, y: number, w: number, h: number, vertical: boolean, a: number, dir: 1 | -1 = 1) {
+  const g = vertical ? c.createLinearGradient(x, 0, x + w * dir, 0) : c.createLinearGradient(0, y, 0, y + h * dir);
+  g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(vertical ? Math.min(x, x + w * dir) : x, vertical ? y : Math.min(y, y + h * dir), vertical ? w : w, vertical ? h : h);
+}
+// 整張底圖的底光：牆角環境遮蔽、天花板燈在地板上的光池、細顆粒、牆面汙漬
+function polish(c: C, room: string, seed: number) {
+  const rnd = rng(seed);
+  // 牆腳與兩側的環境遮蔽
+  shadowStrip(c, 0, TOP, W2, 70, false, 0.55);
+  shadowStrip(c, 24, TOP, 90, H2 - TOP - 20, true, 0.4);
+  shadowStrip(c, W2 - 24, TOP, 90, H2 - TOP - 20, true, 0.4, -1);
+  shadowStrip(c, 0, H2 - 20, W2, 60, false, 0.35, -1);
+  // 日光燈／螢幕在地板上的光池
+  (NIGHT_LIGHTS[room] ?? []).forEach(l => {
+    const cx = l.x * 2, cy = Math.min(H2 - 60, l.y * 2 + 150), rgb = [(l.tint >> 16) & 255, (l.tint >> 8) & 255, l.tint & 255].join(',');
+    pool(c, cx, cy, 120 + l.s * 14, 56 + l.s * 6, rgb, Math.min(0.2, l.a * 0.7));
+  });
+  // 牆面汙漬與水痕（垂直）
+  for (let i = 0; i < 9; i++) {
+    const x = 30 + Math.floor(rnd() * 900), h = 8 + Math.floor(rnd() * 26);
+    dither(c, x, 6, 2 + Math.floor(rnd() * 3), h, 'rgba(0,0,0,0.18)', undefined, i);
+  }
+  // 地板顆粒：深淺混合的細點，避免一大片平塗
+  for (let i = 0; i < 1400; i++) {
+    const x = Math.floor(rnd() * W2), y = TOP + 4 + Math.floor(rnd() * (H2 - TOP - 24));
+    r(c, x, y, 1 + (i & 1), 1, i % 3 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.05)');
+  }
+}
+function paper(c: C, x: number, y: number, a = 0) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  r(c, 0, 0, 14, 18, 'rgba(0,0,0,0.25)'); r(c, -1, -1, 14, 18, K.paper); r(c, 1, 3, 10, 1, K.paperLo); r(c, 1, 7, 8, 1, K.paperLo); r(c, 1, 11, 10, 1, K.paperLo);
+  c.restore();
+}
+function boxStack(c: C, x: number, y: number, n: number) {
+  for (let i = 0; i < n; i++) {
+    const w = 52 - i * 6, bx = x + i * 3, by = y - i * 30;
+    r(c, bx - 2, by + 28, w + 4, 6, 'rgba(0,0,0,0.3)');
+    r(c, bx, by, w, 30, K.ink); r(c, bx + 1, by + 1, w - 2, 28, i % 2 ? '#8a6c46' : '#9a7c54'); r(c, bx + 1, by + 1, w - 2, 3, '#b8986a');
+    r(c, bx + w / 2 - 6, by + 8, 12, 4, '#d9d6c8'); r(c, bx + 1, by + 24, w - 2, 4, 'rgba(0,0,0,0.2)');
+  }
+}
+function floorChair(c: C, x: number, y: number, col = '#2a3350') {
+  r(c, x + 2, y + 34, 32, 6, 'rgba(0,0,0,0.3)');
+  r(c, x + 6, y, 24, 22, K.ink); r(c, x + 7, y + 1, 22, 20, col); r(c, x + 7, y + 1, 22, 3, 'rgba(255,255,255,0.18)');
+  r(c, x + 2, y + 20, 32, 12, K.ink); r(c, x + 3, y + 21, 30, 10, col); r(c, x + 3, y + 21, 30, 3, 'rgba(255,255,255,0.15)');
+  r(c, x + 16, y + 32, 4, 6, K.steelLo);
+}
+function cable(c: C, pts: number[][], col = '#0a0c12') {
+  c.strokeStyle = col; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.08)'; c.lineWidth = 1; c.stroke();
+}
+
+// ── 會擋路的家具（NightRoom 把它們當成有碰撞的物件擺）──
+function drawDeskChair(c: C) {      // 48×48：塞在桌邊的辦公椅
+  floorChair(c, 6, 2, '#2a3350');
+}
+function drawBin(c: C) {            // 44×52：滿出紙的垃圾桶
+  r(c, 4, 46, 36, 6, 'rgba(0,0,0,0.3)');
+  r(c, 4, 18, 36, 32, K.ink); r(c, 5, 19, 34, 30, '#3b404c'); r(c, 5, 19, 4, 30, '#566078'); r(c, 6, 40, 32, 2, '#2b3140');
+  r(c, 2, 14, 40, 6, K.ink); r(c, 3, 15, 38, 4, '#566078');
+  r(c, 12, 4, 14, 14, K.paper); r(c, 14, 8, 10, 1, K.paperLo); r(c, 24, 0, 10, 14, K.paperLo); r(c, 26, 4, 6, 1, '#8a8676');
+}
+function drawBucket(c: C) {         // 44×100：拖把與水桶
+  r(c, 21, 2, 4, 66, '#b5651d'); r(c, 22, 2, 1, 66, '#d98a3c');
+  r(c, 6, 0, 32, 12, '#d9d6c8'); for (let i = 0; i < 6; i++) r(c, 6 + i * 6, 10, 3, 14, '#b0ac98');
+  r(c, 4, 94, 36, 6, 'rgba(0,0,0,0.3)');
+  r(c, 4, 62, 36, 36, K.ink); r(c, 5, 63, 34, 34, '#3a72b5'); r(c, 5, 63, 34, 5, '#5a92d5'); r(c, 8, 70, 28, 14, 'rgba(160,210,240,0.45)'); r(c, 5, 92, 34, 5, '#2a5288');
+}
+function drawBoxes3(c: C) {         // 60×96
+  boxStack(c, 4, 66, 3);
+}
+function drawBoxes2(c: C) {         // 56×66
+  boxStack(c, 2, 36, 2);
+}
+function drawLadder(c: C) {         // 44×140：靠牆的木梯
+  r(c, 4, 0, 6, 140, K.ink); r(c, 5, 1, 4, 138, K.woodHi); r(c, 34, 0, 6, 140, K.ink); r(c, 35, 1, 4, 138, K.woodHi);
+  for (let y = 14; y < 134; y += 24) { r(c, 8, y, 28, 6, K.ink); r(c, 9, y + 1, 26, 4, K.wood); r(c, 9, y + 1, 26, 1, '#a98458'); }
+  r(c, 2, 136, 10, 4, 'rgba(0,0,0,0.3)'); r(c, 32, 136, 10, 4, 'rgba(0,0,0,0.3)');
+}
+function drawCart(c: C) {           // 80×70：堆著卷宗的推車
+  for (let i = 0; i < 5; i++) r(c, 8 + i * 14, 6 - (i % 2) * 6, 10, 20 + (i % 2) * 6, ['#d6334b', '#3a72b5', '#e8c547', '#5fd38a', '#d9d6c8'][i]);
+  r(c, 4, 24, 72, 4, K.ink); r(c, 5, 25, 70, 2, '#8f98ac');
+  r(c, 4, 28, 72, 30, K.ink); r(c, 6, 30, 68, 26, '#6a7284'); r(c, 6, 30, 68, 4, '#8f98ac'); r(c, 16, 38, 20, 6, K.paper); r(c, 44, 38, 20, 6, K.paper);
+  r(c, 8, 60, 12, 10, K.ink); r(c, 60, 60, 12, 10, K.ink); r(c, 10, 62, 8, 6, K.steelHi); r(c, 62, 62, 8, 6, K.steelHi);
+}
+function drawLamp(c: C) {           // 28×100：落地燈（燈亮）
+  r(c, 12, 14, 4, 78, K.ink); r(c, 13, 14, 2, 78, '#8a6a2a');
+  r(c, 2, 0, 24, 20, K.ink); r(c, 3, 1, 22, 17, '#ffe2a8'); r(c, 3, 1, 22, 4, '#fff3c8'); r(c, 3, 14, 22, 4, '#e8c06a');
+  r(c, 4, 92, 20, 8, K.ink); r(c, 5, 93, 18, 6, '#4a3a1a');
+}
+function drawGolf(c: C) {           // 44×100：高爾夫球袋
+  for (let i = 0; i < 4; i++) { r(c, 10 + i * 8, 0 + (i % 2) * 8, 3, 36, K.steelHi); r(c, 8 + i * 8, (i % 2) * 8, 7, 7, ['#d6334b', '#3a72b5', '#e8c547', '#5fd38a'][i]); }
+  r(c, 4, 94, 36, 6, 'rgba(0,0,0,0.3)');
+  r(c, 6, 30, 32, 66, K.ink); r(c, 8, 32, 28, 62, '#5a3a22'); r(c, 8, 32, 5, 62, '#7a5030'); r(c, 8, 50, 28, 4, '#d6334b'); r(c, 14, 62, 16, 14, K.ink); r(c, 15, 63, 14, 12, '#7a5030');
+}
+function drawBossChair(c: C) {      // 56×60：高背主管椅（皮革）
+  r(c, 8, 2, 40, 34, K.ink); r(c, 10, 4, 36, 30, '#2a1a22'); r(c, 10, 4, 36, 5, '#4a2c3c'); r(c, 16, 10, 24, 20, '#3a2230');
+  r(c, 4, 34, 48, 16, K.ink); r(c, 6, 36, 44, 12, '#3a2230'); r(c, 6, 36, 44, 4, '#5a3a4c');
+  r(c, 26, 50, 4, 6, K.steelLo); r(c, 14, 54, 28, 4, K.ink); r(c, 16, 55, 4, 3, K.steelHi); r(c, 36, 55, 4, 3, K.steelHi);
+}
+function drawSofa(c: C) {           // 200×72：皮沙發（坐墊有人形凹陷）
+  r(c, 4, 66, 192, 6, 'rgba(0,0,0,0.3)');
+  r(c, 0, 8, 200, 60, K.ink); r(c, 2, 10, 196, 56, '#5a2a3a'); r(c, 2, 10, 196, 8, '#7a3a4e');
+  r(c, 0, 24, 14, 44, K.ink); r(c, 2, 26, 10, 40, '#7a3a4e'); r(c, 186, 24, 14, 44, K.ink); r(c, 188, 26, 10, 40, '#7a3a4e');
+  for (let i = 0; i < 3; i++) { r(c, 16 + i * 56, 28, 52, 34, '#6a3347'); r(c, 16 + i * 56, 28, 52, 4, '#8a4a60'); r(c, 16 + i * 56, 58, 52, 4, '#4a2230'); }
+  dither(c, 72, 34, 40, 22, 'rgba(0,0,0,0.25)');
+  for (let x = 20; x < 190; x += 12) r(c, x, 12, 2, 2, '#c9a04a');
+}
+function drawCoffeeTable(c: C) {    // 100×48：玻璃茶几
+  r(c, 4, 44, 92, 4, 'rgba(0,0,0,0.3)'); r(c, 6, 30, 6, 16, K.ink); r(c, 88, 30, 6, 16, K.ink);
+  r(c, 0, 8, 100, 28, K.ink); r(c, 2, 10, 96, 24, '#4a3a2a'); r(c, 2, 10, 96, 4, '#6a5238'); r(c, 6, 14, 88, 16, 'rgba(160,200,230,0.3)');
+  r(c, 12, 2, 18, 12, '#f3f0e6'); r(c, 14, 4, 14, 2, K.paperLo); r(c, 64, 0, 22, 12, K.ink); r(c, 65, 1, 20, 10, '#d9d6c8');
+}
+function drawLiquor(c: C) {         // 140×80：酒櫃（其實是茶葉櫃）
+  box(c, 0, 0, 140, 80, '#4a2f20', '#6a4630', '#2a1a10');
+  r(c, 8, 8, 124, 40, '#1a1410'); r(c, 10, 10, 120, 36, 'rgba(160,200,230,0.14)'); r(c, 10, 28, 120, 2, '#4a3320');
+  for (let i = 0; i < 8; i++) { r(c, 14 + i * 14, 12, 10, 16, i % 3 ? '#3a6a3a' : '#7a4a1a'); r(c, 16 + i * 14, 8, 6, 5, '#d9d6c8'); }
+  for (let i = 0; i < 6; i++) { r(c, 14 + i * 20, 32, 14, 12, '#c9a04a'); r(c, 14 + i * 20, 32, 14, 3, '#ffe2a8'); }
+  r(c, 8, 54, 58, 20, '#3a2418'); r(c, 74, 54, 58, 20, '#3a2418'); r(c, 34, 62, 6, 3, '#c9a04a'); r(c, 100, 62, 6, 3, '#c9a04a');
+}
+function drawTrophy(c: C) {         // 96×72：獎盃櫃（年度最佳午休）
+  box(c, 0, 0, 96, 72, '#4a2f20', '#6a4630', '#2a1a10');
+  r(c, 6, 6, 84, 44, '#1a1410'); r(c, 8, 8, 80, 40, 'rgba(160,200,230,0.14)'); r(c, 8, 28, 80, 2, '#4a3320');
+  [[14, 24], [44, 20], [68, 24]].forEach(([x, y]) => { r(c, x, y, 14, 6, '#c9a04a'); r(c, x + 5, y - 10, 4, 12, '#c9a04a'); r(c, x - 2, y - 18, 18, 10, '#e8c870'); r(c, x - 2, y - 18, 18, 2, '#fff3c8'); r(c, x + 4, y + 6, 6, 4, K.ink); });
+  r(c, 12, 34, 20, 10, K.paper); r(c, 40, 36, 20, 8, '#c9a04a'); text(c, '午休', 50, 40, 8, '#6a4a10'); r(c, 6, 56, 84, 12, '#3a2418');
+}
+function drawGlobe(c: C) {          // 36×36 小地球儀（放桌上，沒用到時留著擴充）
+  r(c, 12, 30, 12, 4, K.ink); r(c, 16, 24, 4, 8, '#8a6a2a'); c.fillStyle = K.ink; c.beginPath(); c.arc(18, 14, 13, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a72b5'; c.beginPath(); c.arc(18, 14, 11, 0, Math.PI * 2); c.fill(); r(c, 10, 8, 8, 6, '#5fd38a'); r(c, 18, 14, 6, 6, '#5fd38a');
+}
+
+// ── 房間底圖的地面小物（可以踩過的：紙張、電線、積水、地上的光）──
+function decorOffice(c: C) {
+  paper(c, 250, 250, -0.3); paper(c, 262, 262, 0.4); paper(c, 760, 300, 0.2); paper(c, 600, 460, -0.5); paper(c, 150, 470, 0.7);
+  cable(c, [[26, 120], [60, 130], [110, 126], [150, 140]]); cable(c, [[934, 130], [890, 138], [850, 132]]);
+  dither(c, 220, 300, 240, 40, 'rgba(255,255,255,0.05)'); pool(c, 800, 380, 24, 10, '70,45,25', 0.35);
+}
+function decorPantry(c: C) {
+  pool(c, 500, 420, 70, 18, '140,190,215', 0.22); pool(c, 600, 300, 34, 10, '140,190,215', 0.18);
+  box(c, 150, 12, 36, 38, K.steelHi); r(c, 154, 16, 28, 14, '#e8eaf0'); r(c, 160, 34, 16, 10, '#c9ced8'); text(c, '紙巾', 168, 23, 10, K.ink);
+  paper(c, 400, 280, 0.3); paper(c, 620, 380, -0.2);
+}
+function decorCctv(c: C) {
+  cable(c, [[200, 140], [260, 180], [360, 170], [420, 210], [520, 200]]); cable(c, [[760, 160], [700, 200], [640, 230], [560, 250]], '#14161f');
+  box(c, 600, 10, 60, 40, '#e8e0c8'); r(c, 604, 14, 52, 6, K.red); text(c, '請勿喧嘩', 630, 32, 10, K.ink); r(c, 626, 7, 8, 4, K.red);
+  pool(c, 480, 380, 60, 16, '95,208,255', 0.1); paper(c, 330, 320, 0.5);
+}
+function decorArchive(c: C) {
+  paper(c, 420, 250, 0.4); paper(c, 436, 262, -0.6); paper(c, 360, 460, 0.2); paper(c, 560, 330, 0.9); paper(c, 700, 440, -0.3);
+}
+function decorBoss(c: C) {
+  // 落地燈的暖光池、地毯上的高爾夫球、牆上的掛畫與勳章（家具另外擺成有碰撞的物件）
+  pool(c, 74, 220, 100, 44, '255,226,168', 0.24);
+  for (let i = 0; i < 4; i++) { r(c, 560 + i * 12, 430 + (i % 2) * 4, 8, 8, '#f3f0e6'); r(c, 560 + i * 12, 436 + (i % 2) * 4, 8, 2, '#c8c4b4'); }
+  box(c, 210, 12, 70, 34, '#8a6a2a'); r(c, 214, 16, 62, 26, '#1a2038'); r(c, 222, 24, 46, 10, '#3a72b5'); r(c, 236, 20, 18, 18, '#e7bf55');    // 掛畫（「年度績效」）
+  [[640, 20], [664, 20], [688, 20]].forEach(([x, y]) => { c.fillStyle = '#c9a04a'; c.beginPath(); c.arc(x, y + 8, 9, 0, Math.PI * 2); c.fill(); r(c, x - 2, y + 16, 4, 14, '#d6334b'); });  // 勳章
+  paper(c, 500, 380, 0.4);
+}
+
+const wrapBg = (draw: (c: C) => void, room: string, seed: number, decor: (c: C) => void) => (c: C) => { draw(c); decor(c); polish(c, room, seed); };
+
 // key → 尺寸與畫法
 export const NIGHT_ART: Record<string, ArtDef> = {
-  'bg-night-office': { w: W2, h: H2, draw: bgOffice },
-  'bg-night-pantry': { w: W2, h: H2, draw: bgPantry },
-  'bg-night-cctv': { w: W2, h: H2, draw: bgCctv },
-  'bg-night-archive': { w: W2, h: H2, draw: bgArchive },
-  'bg-night-boss': { w: W2, h: H2, draw: bgBoss },
+  'bg-night-office': { w: W2, h: H2, draw: wrapBg(bgOffice, 'office', 101, decorOffice) },
+  'bg-night-pantry': { w: W2, h: H2, draw: wrapBg(bgPantry, 'pantry', 102, decorPantry) },
+  'bg-night-cctv': { w: W2, h: H2, draw: wrapBg(bgCctv, 'cctv', 103, decorCctv) },
+  'bg-night-archive': { w: W2, h: H2, draw: wrapBg(bgArchive, 'archive', 104, decorArchive) },
+  'bg-night-boss': { w: W2, h: H2, draw: wrapBg(bgBoss, 'boss', 105, decorBoss) },
   'np-desk1': { w: 120, h: 48, draw: drawDesk }, 'np-desk2': { w: 120, h: 48, draw: drawDesk }, 'np-desk3': { w: 120, h: 48, draw: drawDesk },
   'np-plant': { w: 40, h: 44, draw: drawPlant },
   'np-fridge': { w: 72, h: 88, draw: drawFridge },
@@ -389,6 +559,11 @@ export const NIGHT_ART: Record<string, ArtDef> = {
   'np-bossdesk': { w: 240, h: 60, draw: drawBossDesk },
   'np-portrait': { w: 80, h: 60, draw: drawPortrait },
   'np-squeak': { w: 56, h: 28, draw: drawSqueak },
+  'np-deskchair': { w: 48, h: 48, draw: drawDeskChair }, 'np-bin': { w: 44, h: 52, draw: drawBin }, 'np-bucket': { w: 44, h: 100, draw: drawBucket },
+  'np-boxes3': { w: 60, h: 96, draw: drawBoxes3 }, 'np-boxes2': { w: 56, h: 66, draw: drawBoxes2 }, 'np-ladder': { w: 44, h: 140, draw: drawLadder }, 'np-cart': { w: 80, h: 70, draw: drawCart },
+  'np-lamp': { w: 28, h: 100, draw: drawLamp }, 'np-golf': { w: 44, h: 100, draw: drawGolf }, 'np-bosschair': { w: 56, h: 60, draw: drawBossChair },
+  'np-sofa': { w: 200, h: 72, draw: drawSofa }, 'np-coffeetable': { w: 100, h: 48, draw: drawCoffeeTable }, 'np-liquor': { w: 140, h: 80, draw: drawLiquor },
+  'np-trophy': { w: 96, h: 72, draw: drawTrophy }, 'np-globe': { w: 36, h: 36, draw: drawGlobe },
   'nd-top': { w: 52, h: 48, draw: doorTop(false) },
   'nd-top-lock': { w: 52, h: 48, draw: doorTop(true) },
   'nd-side-l': { w: 28, h: 72, draw: doorSide(true) },

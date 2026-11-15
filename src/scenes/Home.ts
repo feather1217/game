@@ -26,6 +26,7 @@ import {
   memoryIntro, memoryLines, choice1Prompt, choice1, chapter1End, CHAPTER_TITLES,
   huntIntro, huntHud, huntLook, huntPrompt, huntCancel, huntWrong, huntRight, huntNext, huntDone, frontDoorPrompt, frontDoorOptions,
   huntWarrantTitle, huntWarrant, huntArrow, huntBanner, huntHere, huntFound, CH1_TASKS, huntPieceAsk, huntPieceOptions,
+  ch3Out, CH3_TASKS, CH4_TASK, frontDoorAgain, balconyLockLook, balconyPrompt, balconyWrong, balconyOpen, ch3End, FIELD_LEN,
 } from '../data/story';
 
 export interface HomeData { room?: string; door?: string }
@@ -224,7 +225,11 @@ export class Home extends Phaser.Scene {
         const lines = (e.kind === 'front' ? doorSealLook : sealLook)
           .map(l => ({ ...l, text: l.text.replace('{label}', label).replace('{door}', e.label ?? '門口') }));
         const ip = this.insidePoint(e, 10);
-        this.interactables.push({ x: ip.x, y: ip.y, label: e.label ?? '門', fn: () => this.look(lines), ay: sp.y - 16 });
+        this.interactables.push({ x: ip.x, y: ip.y, label: e.label ?? '門', fn: () => (e.id === 'backBalcony' && isDone('ch3.out') ? this.balconyLock() : this.look(lines)), ay: sp.y - 16 });
+      } else if (e.id === 'backBalcony') {
+        solids.push(this.zone(r.x, r.y, r.w, r.h, true));
+        const ip = this.insidePoint(e, 10);
+        this.interactables.push({ x: ip.x, y: ip.y, label: e.label ?? '後陽台', fn: () => this.goBalcony(), ay: this.sealPos(e).y - 16 });
       } else if (e.target) {
         exitZones.push({ zone: this.zone(r.x, r.y, r.w, r.h, false), exit: e });
       } else if (e.kind === 'front') {
@@ -474,17 +479,59 @@ export class Home extends Phaser.Scene {
   // 第二科過關後的大門：確認拼圖拼好了 → 出門（第三科還沒做，先到施工中）
   goOut() {
     return this.guarded(async () => {
+      // 已經出發過（第三科外勤中）：不再重來一次
+      if (isDone('ch3.out')) { await this.dlg.run(frontDoorAgain); return; }
       if (await this.dlg.choose(frontDoorPrompt, frontDoorOptions) !== 0) return;
+      await this.dlg.run(ch3Out);
+      markDone('ch3.out');
       this.busy = true;
       sfx('door');
-      setCheckpoint('Wip');
       this.cameras.main.fadeOut(350, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('Transition', {
-          to: 'Wip', step: 3, total: 5, title: '通過',
-          line: '第三科：戶外活動', nextLabel: '慢跑地點',
+          to: 'Home', step: 3, total: 5, title: '通過',
+          line: '第三科：戶外活動', nextLabel: '外勤（現實）',
         });
       });
+    });
+  }
+
+  // 第三科：回家後在後陽台的門輸入現場看到的詞（和外勤驗證頁同一個答案）。答錯不跳懲罰轉盤
+  balconyLock() {
+    return this.guarded(async () => {
+      await this.dlg.run(balconyLockLook(FIELD_LEN));
+      const v = await askText(balconyPrompt, '');
+      if (v === null || !v.trim()) return;
+      if (!(await check('field', v))) { sfx('wrong'); await this.dlg.run(balconyWrong); return; }
+      sfx('correct');
+      markDone('ch3');
+      award('ch3');
+      bookEvent('ch3');
+      await this.dlg.run(balconyOpen);
+      await this.dlg.run(ch3End);
+      this.scene.restart({ room: this.room.id } as HomeData);
+    });
+  }
+
+  // 後陽台解封後：進去逛逛（洗衣機、曬衣架）
+  goBalcony() {
+    return this.guarded(async () => {
+      this.busy = true;
+      sfx('door');
+      this.cameras.main.fadeOut(350, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Balcony'));
+      await new Promise(r => this.time.delayedCall(1500, r));
+    });
+  }
+
+  // 第四科：電視筆試
+  quiz() {
+    return this.guarded(async () => {
+      this.busy = true;
+      sfx('select');
+      this.cameras.main.fadeOut(350, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Quiz'));
+      await new Promise(r => this.time.delayedCall(1500, r));
     });
   }
 
@@ -506,7 +553,7 @@ export class Home extends Phaser.Scene {
     if (t && t.room === this.room.id && t.prop === key) return this.hunt();
     switch (id) {
       case 'sofa': return this.sofa();
-      case 'wii': return this.wii();
+      case 'wii': return isDone('ch3') && !isDone('ch4') ? this.quiz() : this.wii();
       case 'pc': return this.pc();
       case 'storage': return this.drawer();
       default:
@@ -626,12 +673,19 @@ export class Home extends Phaser.Scene {
 
   // 第一科左上角的評估項目：照進度決定（做完一項自動換下一項）
   private ch1Task(): string | undefined {
-    if (isDone('ch1')) return undefined;
+    if (isDone('ch1')) return this.laterTask();
     if (isDone('ch1.dark') && !isDone('ch1.light')) return CH1_TASKS.light;
     if (!isDone('ch1.wii')) return CH1_TASKS.tv;
     if (!isDone('ch1.sql')) return CH1_TASKS.disk;
     if (!isDone('ch1.drawer')) return CH1_TASKS.report;
     return CH1_TASKS.tape;
+  }
+  // 第二科之後的評估項目：外勤 → 後陽台門鎖 → 電視筆試
+  private laterTask(): string | undefined {
+    if (!isDone('ch2')) return undefined;
+    if (!isDone('ch3')) return isDone('ch3.out') ? CH3_TASKS.lock : CH3_TASKS.go;
+    if (!isDone('ch4')) return CH4_TASK;
+    return undefined;
   }
   private lastTask?: string;
 
