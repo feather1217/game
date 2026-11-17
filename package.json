@@ -6,7 +6,7 @@
   "description": "退伍輔導局 — 一周年解謎遊戲",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
     "preview": "vite preview",
     "hash": "node scripts/hash.mjs",
     "vault": "node scripts/vault.mjs",
