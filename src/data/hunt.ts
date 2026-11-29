@@ -13,9 +13,8 @@ export const HUNT_STEPS: HuntStep[] = [
   { room: 'master', prop: 'bedDouble', answer: 'hunt1' },    // 主臥床頭櫃（床頭上方的置物平台）
   { room: 'master', prop: 'deskDual', answer: 'hunt2' },     // 主臥右邊的書桌
   { room: 'second', prop: 'wardrobeS', answer: 'hunt3' },    // 次臥衣櫃
-  { room: 'living', prop: 'sofaSide', answer: 'hunt4' },     // 客廳沙發縫隙
-  { room: 'living', prop: 'shoecab', answer: 'hunt5' },      // 鞋櫃
+  { room: 'living', prop: 'shoecab', answer: 'hunt4' },      // 鞋櫃上的聚寶盆（次臥衣櫃的紙條背面引導過來）
+  { room: 'living', prop: 'sofaSide', answer: 'hunt5' },     // 客廳沙發
   { room: 'living', prop: 'fridge' },                        // 冰箱（只放拼圖）
   { room: 'bath', prop: 'cart', answer: 'hunt7' },           // 廁所收納櫃（白色推車）
-  { room: 'second', prop: 'storage', answer: 'hunt8' },      // 次臥白色鐵櫃
 ];

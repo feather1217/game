@@ -125,7 +125,7 @@ scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/
   螢幕顯示綠紅藍黃四色塊，大廳四個物件貼同色財產標籤（公告欄綠、販賣機紅、大頭貼機藍、垃圾桶黃），
   照顏色順序輸入標籤號碼（目前 `1129`＝交往第一天，數字在 story.ts 的 `STICKER_NO`）→
   F12 → Application → Local Storage 找「退伍輔導局・寄存物」，貼進解碼器得到明文 →
-  回小記出示口令。佔位口令「本人自願接受評估」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
+  回小記出示口令。口令是「毛毛天下第一好，我愛毛毛」，密文由 `npm run vault` 產生（`systems/vault.ts`）。
   序幕刻意不指向 Wii，Wii 留在第一科。
 - **家＝主場景**（照擁有者的手繪格局圖；一個房間一個畫面，走到門口淡出、從下一個房間對應的門走出來）：
   房間在 `data/rooms.ts`（客廳＋廚房、走廊、主臥、次臥、廁所；牆、門、窗戶、地毯、家具與互動），
@@ -134,7 +134,7 @@ scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/
 - **第一科**（已實作，一環扣一環，道具串接，跨房間，不給導覽與提示）
   - 客廳沙發 → 遙控器（沒遙控器 Wii 不能用）。
   - 客廳電視旁的 Wii：跳出她畫的遊戲畫面（`data/art.ts` 的 `CLUES.wii`），找四位數熟練度，`2500` → 退出磁片。
-  - 主臥雙人電腦桌（要磁片）：SQL 終端機，不給 schema，`LEFT JOIN` 找整年沒 commit 的人 → 【暱稱】→ 印出稽核報告。
+  - 主臥雙人電腦桌（要磁片）：SQL 終端機，不給 schema，多表 JOIN（commits 只記 author_email，要靠 emails 合併同一人的多個信箱、再到 profiles 查暱稱）找整年沒 commit 的人 → 「毛毛」→ 印出稽核報告。
   - 次臥儲物櫃：字母鎖，答案是稽核報告頁尾的二進位（佔位 `HOME`）→ 錄影帶。
   - 錄影帶 → 收假記憶 + 選擇 1（見第 9 節）。其他家具是探索用擺設（台詞在 story.ts 的 `HOME_LOOKS`）。
 - **答錯一律跳懲罰轉盤**（`ui/punishWheel.ts` 的 `punish()`），項目在 `data/punishments.ts`。
@@ -192,7 +192,7 @@ scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/
 
 ## 10. 待替換的佔位值【】
 
-集中在 `src/data/story.ts` 及各謎題：`WII_ANSWER`、【暱稱】、【口頭禪】、【紀念日】、
+集中在 `src/data/story.ts` 及各謎題：`WII_ANSWER`、【口頭禪】、【紀念日】、
 【慢跑地點】、【現場答案】、【暗號】、【公司NPC】、四段記憶內容、結局 2 獎品。
 **不要自行編造私人內容**，用明顯的佔位字串並在程式註解標 TODO。
 
@@ -298,7 +298,7 @@ scripts/book.mjs      役期紀錄冊頁面加密：docs/book.json → src/data/
 
 | 用途 | 檔名 | 設定 |
 | --- | --- | --- |
-| Wii 遊戲畫面（藏四位數熟練度） | `wii.png` | `CLUES.wii` |
+| Wii 遊戲畫面（藏四位數熟練度） | `wii.jpg` | `CLUES.wii` |
 | 大廳大頭貼機吐出的照片（他當兵最醜的證件照） | `idphoto.jpg` | `CLUES.idphoto` |
 
 - 在哪裡開啟：`src/data/art.ts` 的 `CLUES`，例 `wii: 'assets/clues/wii.png'`。

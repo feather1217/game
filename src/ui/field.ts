@@ -19,6 +19,7 @@ export function mountField() {
     .field input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
     .field button{width:100%;padding:12px;border:0;border-radius:6px;background:#d6334b;color:#fff;font:400 15px "Noto Sans TC",sans-serif;cursor:pointer}
     .field button:disabled{background:#3a4258;color:#8a90a3}
+    .field .ime{min-height:18px;margin:-4px 0 0;font-size:12px;color:#8a90a3;text-align:center}
     .field .msg{min-height:22px;margin:10px 0 0;font-size:13px;text-align:center}
     .field .msg.bad{color:#ff8a9a}.field .msg.ok{color:#6fdc8c}
     .field .hint{margin:12px 0 0;padding:10px 12px;background:#10141f;border-left:3px solid #e7bf55;font-size:13px;line-height:1.6;color:#c9ced8}
@@ -30,7 +31,7 @@ export function mountField() {
   root.innerHTML = `
     <div class="card">
       <h1></h1><p class="sub"></p><p class="req"></p>
-      <div class="boxes"></div><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="boxes"></div><p class="ime"></p><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <button disabled></button><p class="msg"></p><div class="hints"></div>
     </div>`;
   document.body.appendChild(root);
@@ -40,8 +41,13 @@ export function mountField() {
   btn.textContent = fieldTexts.submit;
 
   let wrong = 0, done = false;
+  // 中文／注音輸入法：組字中（還沒按選字）的拼音會讓 input.value 一直變動，不能每打一個字母就填一格。
+  // 只有「選定的字」（committed）才進格子；組字中的拼音只顯示在格子下面的小字。
+  let composing = false, committed = '';
+  const ime = $('.ime');
   const render = () => {
-    const chars = Array.from(input.value).slice(0, FIELD_LEN);
+    const chars = Array.from(committed).slice(0, FIELD_LEN);
+    ime.textContent = composing ? '輸入中：' + input.value.slice(committed.length) : '';
     boxes.innerHTML = '';
     for (let i = 0; i < FIELD_LEN; i++) {
       const d = document.createElement('div');
@@ -52,12 +58,29 @@ export function mountField() {
     btn.disabled = done || chars.length !== FIELD_LEN;
   };
   boxes.onclick = () => input.focus();
-  input.addEventListener('input', render);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !btn.disabled) btn.click(); });
+  const commit = () => {
+    const chars = Array.from(input.value);
+    if (chars.length > FIELD_LEN) input.value = chars.slice(0, FIELD_LEN).join('');   // 超過格數的直接截掉
+    committed = input.value;
+    render();
+  };
+  input.addEventListener('compositionstart', () => { composing = true; render(); });
+  input.addEventListener('compositionupdate', () => render());
+  input.addEventListener('compositionend', () => { composing = false; commit(); });
+  let idle = 0;
+  input.addEventListener('input', e => {
+    const ie = e as InputEvent;
+    if (composing) { render(); return; }
+    // 有些手機輸入法不送 composition 事件、只送 insertCompositionText：停手一下再收進格子
+    if (ie.isComposing || ie.inputType === 'insertCompositionText') { clearTimeout(idle); idle = window.setTimeout(commit, 450); return; }
+    commit();
+  });
+  // 選字時按的 Enter 不算送出（isComposing／keyCode 229）
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !composing && !btn.disabled) btn.click(); });
 
   btn.onclick = async () => {
     btn.disabled = true;
-    const ok = await check('field', input.value);
+    const ok = await check('field', committed);
     if (ok) {
       done = true; input.blur();
       msg.className = 'msg ok'; msg.textContent = fieldTexts.ok;
@@ -74,7 +97,7 @@ export function mountField() {
       h.className = 'hint'; h.textContent = FIELD_HINTS[i] ?? '';
       hints.appendChild(h);
     }
-    input.value = ''; render(); input.focus();
+    input.value = ''; committed = ''; render(); input.focus();
   };
 
   render();

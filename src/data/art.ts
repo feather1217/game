@@ -22,6 +22,6 @@ export const ART: Record<string, string> = {
 
 // 謎題用的大圖（跳出視窗顯示，不是遊戲畫面裡的貼圖）。null＝顯示佔位框。
 export const CLUES: Record<'wii' | 'idphoto', string | null> = {
-  wii: null,     // TODO：畫好 Wii 遊戲畫面後改成 'assets/clues/wii.png'（圖裡藏四位數熟練度）
+  wii: 'assets/clues/wii.jpg',     // 第一科 Wii 遊戲畫面（藏四位數熟練度）
   idphoto: 'assets/clues/idphoto.jpg', // TODO：大廳大頭貼機吐出的照片，放他當兵時最醜的證件照，例 'assets/clues/idphoto.jpg'
 };

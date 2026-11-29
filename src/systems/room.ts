@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { W, H, TS } from '../config';
-import { input, isTouch, setPadVisible } from '../ui/controls';
+import { input, held, isTouch, setPadVisible } from '../ui/controls';
 import { PLAYER_SHEET, Dir, animKey, idleFrame } from '../data/sprites';
 
 // 牆壁碰撞的厚度（遊戲像素）。3/4 俯視的房間後牆比較厚：top＝後牆底的位置
@@ -93,10 +93,10 @@ export function movePlayer(scene: any, p: Phaser.Physics.Arcade.Sprite, speed: n
   const canMove = !(scene.dlg && scene.dlg.active) && speed > 0;
   setPadVisible(canMove);
   if (canMove) {
-    if (input.left || c.left.isDown || w.A.isDown) vx = -1;
-    if (input.right || c.right.isDown || w.D.isDown) vx = 1;
-    if (input.up || c.up.isDown || w.W.isDown) vy = -1;
-    if (input.down || c.down.isDown || w.S.isDown) vy = 1;
+    if (input.left || held.has('ArrowLeft') || held.has('KeyA')) vx = -1;
+    if (input.right || held.has('ArrowRight') || held.has('KeyD')) vx = 1;
+    if (input.up || held.has('ArrowUp') || held.has('KeyW')) vy = -1;
+    if (input.down || held.has('ArrowDown') || held.has('KeyS')) vy = 1;
   }
   const len = Math.hypot(vx, vy) || 1;
   p.setVelocity((vx / len) * speed, (vy / len) * speed);

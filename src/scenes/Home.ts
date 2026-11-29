@@ -25,7 +25,7 @@ import {
   drawerLocked, drawerPrompt, drawerWrong, drawerOpen, drawerAgain, HOME_LOOKS, sealLook, doorSealLook,
   memoryIntro, memoryLines, choice1Prompt, choice1, chapter1End, CHAPTER_TITLES,
   huntIntro, huntHud, huntLook, huntPrompt, huntCancel, huntWrong, huntRight, huntNext, huntDone, frontDoorPrompt, frontDoorOptions,
-  huntWarrantTitle, huntWarrant, huntArrow, huntBanner, huntHere, huntFound, CH1_TASKS, huntPieceAsk, huntPieceOptions,
+  huntWarrantTitle, huntWarrant, huntBanner, huntHere, huntFound, CH1_TASKS, huntPieceAsk, huntPieceOptions,
   ch3Out, CH3_TASKS, CH4_TASK, frontDoorAgain, balconyLockLook, balconyPrompt, balconyWrong, balconyOpen, ch3End, FIELD_LEN,
 } from '../data/story';
 
@@ -169,7 +169,7 @@ export class Home extends Phaser.Scene {
     if (isDone('prologue') && !ownsBook()) giveBook();   // 加入小書之前的舊存檔：補發
     // 已經過的進度補歸檔（已取得的頁面會略過）
     // 謎題的答案 ID → 代表「已經解開」的進度
-    const solved: Record<string, string> = { decoderlock: 'pro.unlock', checkin: 'prologue', wii: 'ch1.wii', shelf: 'ch1.sql', drawer: 'ch1.drawer' };
+    const solved: Record<string, string> = { airfryer: 'act.appliances', decoderlock: 'pro.unlock', checkin: 'prologue', wii: 'ch1.wii', shelf: 'ch1.sql', drawer: 'ch1.drawer' };
     Object.entries(solved).forEach(([ev, done]) => { if (isDone(done)) bookEvent(ev); });
     ['prologue', 'ch1', 'ch2', ...HUNT_STEPS.map((_, i) => 'hunt' + (i + 1))].forEach(ev => {
       if (ev.startsWith('hunt') ? huntStep() >= Number(ev.slice(4)) : isDone(ev)) bookEvent(ev);
@@ -393,20 +393,8 @@ export class Home extends Phaser.Scene {
     this.huntText.setVisible(!!t);
     if (!t) return;
     this.huntText.setText(huntHud.replace('{n}', String(huntStep())).replace('{all}', String(HUNT_STEPS.length)).replace('{room}', ROOMS[t.room].name));
-    // 目標在別的房間：往那個方向的門口放一個跳動的金色箭頭
-    if (t.room !== this.room.id) {
-      const e = this.room.exits.find(x => x.target?.room === t.room) ?? this.room.exits.find(x => x.target?.room === 'hall');
-      if (!e) return;
-      const p = this.insidePoint(e, 16);
-      const sym = { n: '▲', s: '▼', w: '◀', e: '▶' }[e.side];
-      const arrow = this.add.text(p.x, p.y, `${sym}\n${huntArrow}`, {
-        fontFamily: '"DotGothic16"', fontSize: '9px', color: '#ffd36b', align: 'center', stroke: '#1a120c', strokeThickness: 3,
-      }).setOrigin(0.5).setDepth(34);
-      const dx = e.side === 'w' ? -4 : e.side === 'e' ? 4 : 0, dy = e.side === 'n' ? -4 : e.side === 's' ? 4 : 0;
-      this.tweens.add({ targets: arrow, x: p.x + dx, y: p.y + dy, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      this.huntGlow.push(arrow);
-      return;
-    }
+    // 目標在別的房間：只有左上角的文字提示（不放箭頭）
+    if (t.room !== this.room.id) return;
     const img = this.propImgs.get(t.prop);
     if (!img) return;
     const glow = this.add.image(img.x, img.y, img.texture.key).setScale(img.scaleX, img.scaleY)
@@ -556,6 +544,8 @@ export class Home extends Phaser.Scene {
       case 'wii': return isDone('ch3') && !isDone('ch4') ? this.quiz() : this.wii();
       case 'pc': return this.pc();
       case 'storage': return this.drawer();
+      case 'appliances': markDone('act.appliances'); bookEvent('airfryer'); // 初次烤雞：跟氣炸鍋互動就解鎖那一頁
+      // falls through
       default:
         if (!HOME_LOOKS[id]) return;
         return this.guarded(async () => {
@@ -582,7 +572,7 @@ export class Home extends Phaser.Scene {
     return this.guarded(async () => {
       if (isDone('ch1.wii')) { await this.dlg.run(wiiAgain); return; }
       if (!hasItem('remote')) { await this.dlg.run(wiiNoRemote); return; }
-      const act = await showViewer({ title: wiiScreenTitle, image: CLUES.wii, placeholder: wiiPlaceholder, pixel: true, actions: wiiActions });
+      const act = await showViewer({ title: wiiScreenTitle, image: CLUES.wii, placeholder: wiiPlaceholder, actions: wiiActions });
       if (act !== 0) return;
       const v = await new Promise<string>(res => askCode(wiiPrompt, res));
       if (!v) return;
@@ -690,7 +680,7 @@ export class Home extends Phaser.Scene {
   private lastTask?: string;
 
   update() {
-    if (this.leaving) return;
+    if (this.leaving) { movePlayer(this, this.player, 0); return; }   // 轉場中：停下腳步（不然會帶著速度和走路動畫繼續滑）
     // 第一科：評估項目換了就更新左上角，閃一下提醒
     if (!huntTarget()) {
       const task = this.ch1Task();

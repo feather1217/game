@@ -639,11 +639,13 @@ export const doorSealLook: Line[] = [
 
 // ── 書桌電腦：SQL 謎題 ──
 
-// TODO【暱稱】她的暱稱。改這裡的同時，要用 npm run hash -- shelf <暱稱> 更新 answers.ts
-export const SHELF_NICKNAME = '【暱稱】';
+// SQL 稽核的答案：整年沒有任何 commit 的成員的暱稱（profiles 表）。目前是「管委會」（管理委員會）。改這裡的同時，要用 npm run hash -- shelf <暱稱> 更新 answers.ts
+export const SHELF_NICKNAME = '管委會';
 
 const q = (s: string) => "'" + s.replace(/'/g, "''") + "'";
 
+// 難度：commits 只記「author_email」，要先靠 emails 表把同一個人的多個信箱合起來（有人用過三個信箱），
+// 再到 profiles 表查暱稱。單看 members 或單純 JOIN 一個信箱會找錯人。唯一沒有任何 commit 的是第 7 號（管理委員會）；她（第 4 號贊助者）和玩家都是用別的信箱 commit 的。
 // TODO 日期可改成實際服役期間；人名都是遊戲角色（第 3 號是玩家自己填的名字）
 export const shelfSql = (player: string) => `
 CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL);
@@ -651,36 +653,59 @@ INSERT INTO members VALUES
   (1, '小記', 'bot'),
   (2, '班長', 'reviewer'),
   (3, ${q(player)}, 'owner'),
-  (4, ${q(SHELF_NICKNAME)}, 'owner'),
+  (4, '贊助者', 'owner'),
   (5, '鄰居阿姨', 'watcher'),
   (6, 'Wii', 'device'),
   (7, '管理委員會', 'admin');
 
-CREATE TABLE commits (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL, message TEXT NOT NULL, committed_on TEXT NOT NULL);
-INSERT INTO commits (member_id, message, committed_on) VALUES
-  (3, 'chore: 收假報到', '2025-10-06'),
-  (2, 'feat: 新增晚點名', '2025-10-07'),
-  (6, 'perf: 使用者熟練度大幅提升', '2025-10-19'),
-  (1, 'chore: 公文格式第 37 版', '2025-11-02'),
-  (5, 'docs: 回報你家陽台燈沒關', '2025-11-15'),
-  (3, 'fix: 棉被摺成豆腐乾', '2025-12-01'),
-  (6, 'perf: 使用者熟練度又提升了', '2025-12-24'),
-  (2, 'revert: 取消本週放假', '2026-01-09'),
-  (7, 'chore: 電梯保養公告', '2026-02-20'),
-  (6, 'feat: 解鎖隱藏關卡', '2026-03-14'),
-  (1, 'fix: 蓋章位置偏移 0.5mm', '2026-04-01'),
-  (5, 'docs: 回報你家燈又沒關', '2026-05-30'),
-  (3, 'feat: 五分鐘內洗完澡', '2026-07-11'),
-  (6, 'perf: 使用者熟練度突破天際', '2026-08-08'),
-  (1, 'docs: 本局不予置評', '2026-09-30');
+CREATE TABLE emails (member_id INTEGER NOT NULL, email TEXT NOT NULL);
+INSERT INTO emails VALUES
+  (1, 'kiki@bureau.gov'), (1, 'noreply@bureau.gov'),
+  (2, 'squad@army.mil'), (2, 'leader@army.mil'),
+  (3, 'me@home.local'), (3, 'soldier@army.mil'), (3, 'me+leave@home.local'),
+  (4, 'her@home.local'), (4, 'sponsor@bureau.gov'),
+  (5, 'auntie@neighbor.tw'),
+  (6, 'wii@home.local'),
+  (7, 'admin@building.tw'), (7, 'elevator@building.tw');
+
+CREATE TABLE commits (id INTEGER PRIMARY KEY, author_email TEXT NOT NULL, message TEXT NOT NULL, committed_on TEXT NOT NULL);
+INSERT INTO commits (author_email, message, committed_on) VALUES
+  ('sponsor@bureau.gov', 'docs: 贊助款已撥付，請放心惡搞', '2025-10-02'),
+  ('soldier@army.mil', 'chore: 收假報到', '2025-10-06'),
+  ('leader@army.mil', 'feat: 新增晚點名', '2025-10-07'),
+  ('wii@home.local', 'perf: 使用者熟練度大幅提升', '2025-10-19'),
+  ('noreply@bureau.gov', 'chore: 公文格式第 37 版', '2025-11-02'),
+  ('auntie@neighbor.tw', 'docs: 回報你家陽台燈沒關', '2025-11-15'),
+  ('soldier@army.mil', 'fix: 棉被摺成豆腐乾', '2025-12-01'),
+  ('ghost@unknown.tw', 'chore: 不知道是誰的 commit', '2025-12-12'),
+  ('wii@home.local', 'perf: 使用者熟練度又提升了', '2025-12-24'),
+  ('squad@army.mil', 'revert: 取消本週放假', '2026-01-09'),
+  ('sponsor@bureau.gov', 'fix: 把他的零食換成蔬菜', '2026-03-02'),
+  ('auntie@neighbor.tw', 'chore: 電梯保養公告（代為轉貼）', '2026-02-20'),
+  ('wii@home.local', 'feat: 解鎖隱藏關卡', '2026-03-14'),
+  ('kiki@bureau.gov', 'fix: 蓋章位置偏移 0.5mm', '2026-04-01'),
+  ('auntie@neighbor.tw', 'docs: 回報你家燈又沒關', '2026-05-30'),
+  ('me+leave@home.local', 'feat: 五分鐘內洗完澡', '2026-07-11'),
+  ('wii@home.local', 'perf: 使用者熟練度突破天際', '2026-08-08'),
+  ('noreply@bureau.gov', 'docs: 本局不予置評', '2026-09-30');
+
+CREATE TABLE profiles (member_id INTEGER PRIMARY KEY, nickname TEXT NOT NULL, note TEXT);
+INSERT INTO profiles VALUES
+  (1, '小記', '客服'),
+  (2, '班長', '管束中'),
+  (3, ${q(player)}, '本人'),
+  (4, '局長代理', '贊助者'),
+  (5, '阿姨', '關心中'),
+  (6, '遊戲機', '待機'),
+  (7, ${q(SHELF_NICKNAME)}, '公告中');
 `;
 
 export const shelfConsole = {
   title: 'home.git ・ 成員稽核終端機',
   // 不給資料表結構，讓他自己查（起手式只列出有哪些表）
-  brief: '任務：找出服役期間<b>沒有任何 commit</b> 的成員，提交她的 name。',
+  brief: '任務：找出服役期間<b>沒有任何 commit</b> 的成員（同一個人可能不只用一個信箱），提交她在 profiles 裡的暱稱。',
   initialQuery: "SELECT name FROM sqlite_master WHERE type = 'table';",
-  answerPlaceholder: '受理答案：輸入該成員的 name',
+  answerPlaceholder: '受理答案：輸入該成員的暱稱',
 };
 
 // 答錯時（轉完懲罰轉盤後）顯示在終端機狀態列
@@ -740,39 +765,37 @@ export const huntWarrant = `退伍輔導局　搜查令
 
 案　　由：受評人居家自理能力複查
 搜查範圍：受評人住所（現實中的那一個）
-應扣證物：紙條八張、拼圖八片
+應扣證物：紙條六張、拼圖十二片
 執行方式：遊戲中發光之家具，即為現實中之搜查位置。
 　　　　　尋獲紙條後，回報其上內容。
 注意事項：拼圖請妥善保管，全數尋獲後拼成一張圖。
 
 局長（贊助者代理）`;
 export const huntHud = '證物 {n}/{all}・下一個在：{room}';
-export const huntArrow = '往這走';
 export const huntBanner = '證物 {n} / {all}　登記完成';
 // 走進目標所在的房間時（每個證物只說一次）
 export const huntHere: Line[] = [{ who: '小記（畫外）', text: '就是這個房間。發光的那件，請到現實中翻一翻。' }];
 // 每個證物找到後小記的評語（順序對應 data/hunt.ts；換藏寶點時一起改）
 export const huntFound: Line[][] = [
-  [{ who: '小記（畫外）', text: '床頭櫃。每天睡前最後看到的地方，竟然藏著證物。本局深表遺憾。' }],
+  [{ who: '小記（畫外）', text: '第一次去看麵包超人，細菌人好醜，玩的很開心。' }],
   [{ who: '小記（畫外）', text: '書桌右邊。每天坐在旁邊，從來沒發現。' }],
   [
-    { who: '小記（畫外）', text: '次臥衣櫃。贊助者表示，那邊的衣服也該整理了。本局只是轉達。' },
+    { who: '小記（畫外）', text: '畢業了恭喜成為社畜，毛毛等你發家致富養她。' },
     { who: '小記（畫外）', text: '紙條背面另有一行小字：「去看看鞋櫃上的聚寶盆。」……本局只是照念。' },
   ],
-  [{ who: '小記（畫外）', text: '沙發縫隙。第一科你已經掏過一次了。本局佩服你的耐心。' }],
   [{ who: '小記（畫外）', text: '鞋櫃上的聚寶盆。數完請放回去，一枚都不能少。' }],
+  [{ who: '小記（畫外）', text: '沙發。第一科你已經翻過縫隙了，這次證物就在上面。本局佩服你的耐心。' }],
   [{ who: '小記（畫外）', text: '冰箱。請不要順便吃東西。這是搜查，不是宵夜。' }],
-  [{ who: '小記（畫外）', text: '廁所收納櫃。本局不追問你在裡面待了多久。' }],
-  [{ who: '小記（畫外）', text: '白色鐵櫃。字母鎖第一科就開過了，證物卻一直在這裡。' }],
+  [{ who: '小記（畫外）', text: '毛毛是作畫大師，期待下一次再度DIY。' }],
 ];
 export const huntLook: Line[] = [{ text: '〔它在發光。現實中的它，好像藏著什麼。〕' }];
 export const huntPrompt = '請輸入紙條上的答案。';
 // 只放拼圖、沒有謎題的點（data/hunt.ts 裡沒填 answer 的）
-export const huntPieceAsk = '這裡只有一片拼圖。收好了嗎？';
+export const huntPieceAsk = '這裡只有拼圖，沒有紙條。收好了嗎？';
 export const huntPieceOptions = [{ label: '收好了' }, { label: '還沒找到' }];
 export const huntCancel: Line[] = [{ who: '小記（畫外）', text: '查無報告。請先去現實中搜查。' }];
 export const huntWrong: Line[] = [{ who: '小記（畫外）', text: '與證物不符。依規懲處。' }];
-export const huntRight: Line[] = [{ who: '小記（畫外）', text: '證物核對無誤。紙條旁邊應該還有一片拼圖，請一併保管。' }];
+export const huntRight: Line[] = [{ who: '小記（畫外）', text: '證物核對無誤。紙條旁邊應該還有拼圖，請一併保管。拼圖共十二片，背面有編號。' }];
 export const huntNext: Line[] = [{ who: '小記（畫外）', text: '下一件證物在{room}。' }];
 // 第二科過關後，大門可以互動：出門前小記再確認一次
 export const frontDoorPrompt = '拼圖拼好了嗎？本局只問一次。';

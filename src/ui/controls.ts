@@ -6,6 +6,15 @@ export const input = {
   act: false, actOnce: false,
 };
 
+// 目前實體按住的鍵（event.code）。彈窗（isolateKeys）會擋住按鍵不傳給 Phaser，
+// 玩家在彈窗開著時放開方向鍵，Phaser 就收不到 keyup、角色會一直「卡著在走」。
+// 這裡在 window 的捕獲階段先記下來（比元素上的 stopPropagation 早），走路改看這份，就不會卡鍵。
+export const held = new Set<string>();
+window.addEventListener('keydown', e => { held.add(e.code); }, true);
+window.addEventListener('keyup', e => { held.delete(e.code); }, true);
+window.addEventListener('blur', () => held.clear());
+document.addEventListener('visibilitychange', () => held.clear());
+
 type HoldProp = 'up' | 'down' | 'left' | 'right' | 'act';
 
 // 觸控為主的裝置才需要虛擬鍵（筆電觸控螢幕＋滑鼠的情況以滑鼠為主，不顯示）
