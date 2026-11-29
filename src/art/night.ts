@@ -163,15 +163,20 @@ function bgArchive(c: C) {
 // 主管室：深紅地毯、木牆板、整面落地窗
 function bgBoss(c: C) {
   const rnd = rng(51);
-  r(c, 0, TOP, W2, H2 - TOP, '#4a2a3c');
-  for (let y = TOP; y < H2; y += 8) { dither(c, 0, y, W2, 1, 'rgba(255,255,255,0.03)', undefined, y); }
-  for (let i = 0; i < 80; i++) r(c, Math.floor(rnd() * W2), TOP + Math.floor(rnd() * (H2 - TOP)), 2, 1, 'rgba(0,0,0,0.25)');
-  // 中央地毯圖樣
-  r(c, 200, 110, 560, 380, '#4a2c3c'); r(c, 208, 118, 544, 364, '#58364a');
-  for (let x = 208; x < 752; x += 16) { r(c, x, 118, 8, 4, '#7a4a60'); r(c, x, 478, 8, 4, '#7a4a60'); }
-  r(c, 230, 140, 500, 320, '#4a2c3c'); r(c, 234, 144, 492, 312, '#3f2433');
-  wallFace(c, '#4b3a44', '#5f4a58', '#352732', '#2e2029', '#40303c', 100);
-  for (let x = 20; x < W2; x += 100) { r(c, x, 38, 70, 16, '#3a2a34'); r(c, x, 38, 70, 1, '#5f4a58'); }
+  // 深色木質地板（長條木板，錯縫）
+  r(c, 0, TOP, W2, H2 - TOP, '#2c1d17');
+  for (let y = TOP; y < H2; y += 20) {
+    r(c, 0, y, W2, 1, '#170e0b');
+    for (let x = ((y / 20) & 1) * 90; x < W2; x += 180) r(c, x, y, 1, 20, '#170e0b');
+    if (rnd() < 0.5) dither(c, Math.floor(rnd() * 800), y + 3, 80, 6, 'rgba(255,220,170,0.05)');
+  }
+  for (let i = 0; i < 80; i++) r(c, Math.floor(rnd() * W2), TOP + Math.floor(rnd() * (H2 - TOP)), 2, 1, 'rgba(0,0,0,0.3)');
+  // 中央深色地毯（酒紅偏黑，金邊）
+  r(c, 200, 110, 560, 380, '#2e1822'); r(c, 208, 118, 544, 364, '#3c2230');
+  for (let x = 208; x < 752; x += 16) { r(c, x, 118, 8, 4, '#8a6a2a'); r(c, x, 478, 8, 4, '#8a6a2a'); }
+  r(c, 230, 140, 500, 320, '#2e1822'); r(c, 234, 144, 492, 312, '#24121b');
+  wallFace(c, '#3a2a22', '#4d3a2e', '#261a14', '#241812', '#34261e', 100);
+  for (let x = 20; x < W2; x += 100) { r(c, x, 38, 70, 16, '#2c2018'); r(c, x, 38, 70, 1, '#4d3a2e'); }
   // 整面落地窗（城市夜景）
   r(c, 330, 6, 300, 46, K.ink); r(c, 334, 9, 292, 40, '#0b1226');
   const st = rng(71);
@@ -326,9 +331,25 @@ function drawBossDesk(c: C) { // 240×60：主管大辦公桌（皮革桌墊、�
 }
 function drawPortrait(c: C) { // 80×60：空白相框
   box(c, 0, 0, 80, 60, '#8a6a2a', '#c9a04a', '#4a3a10');
-  r(c, 8, 8, 64, 44, K.ink); r(c, 10, 10, 60, 40, '#e8e4d4'); r(c, 10, 10, 60, 4, '#fff'); r(c, 10, 46, 60, 4, '#c9c4b0');
-  text(c, '主管', 40, 30, 14, '#b5b09f');
-  r(c, 38, 52, 4, 6, K.steelLo);
+  r(c, 8, 8, 64, 44, K.ink); r(c, 10, 10, 60, 40, '#3a3f52'); r(c, 10, 10, 60, 4, '#4b5168');
+  // 沒有五官的人形（眼睛由場景另外疊上去，會跟著玩家轉）
+  r(c, 28, 16, 24, 20, '#c9b8a0'); r(c, 28, 16, 24, 3, '#e0d2bd'); r(c, 18, 38, 44, 12, '#262b3c'); r(c, 36, 36, 8, 4, '#c9b8a0');
+  r(c, 38, 50, 4, 2, '#d6334b');
+  r(c, 22, 52, 36, 7, '#e8e4d4'); text(c, '模範輔導員', 40, 56, 6, '#3a3f52');
+}
+function drawSmileCup(c: C) {   // 20×20：歪歪的笑臉茶杯
+  r(c, 3, 4, 12, 14, K.ink); r(c, 4, 5, 10, 12, '#f3f0e6'); r(c, 4, 5, 2, 12, '#fff'); r(c, 4, 14, 10, 3, '#cfcab8');
+  r(c, 15, 7, 3, 7, K.ink); r(c, 15, 8, 2, 5, '#f3f0e6');
+  r(c, 6, 8, 2, 2, K.ink); r(c, 10, 7, 2, 2, K.ink);                                  // 眼睛（高低不一）
+  r(c, 6, 12, 1, 1, K.ink); r(c, 7, 13, 3, 1, K.ink); r(c, 10, 12, 1, 1, K.ink);      // 歪歪的笑
+  r(c, 7, 0, 2, 3, 'rgba(255,255,255,0.35)');
+}
+function drawWater(c: C) {      // 40×60：飲水機（藍色指示燈）
+  r(c, 6, 0, 28, 20, K.ink); r(c, 8, 2, 24, 16, '#8fc8e8'); r(c, 8, 2, 24, 3, '#c6e6f6'); r(c, 12, 8, 16, 8, '#6fb0d8');
+  r(c, 4, 20, 32, 38, K.ink); r(c, 6, 22, 28, 34, '#dfe3ea'); r(c, 6, 22, 28, 3, '#fff'); r(c, 6, 53, 28, 3, '#a8aebb');
+  r(c, 10, 28, 6, 4, '#3a72b5'); r(c, 24, 28, 6, 4, '#d6334b'); r(c, 16, 40, 8, 4, K.steelLo);
+  r(c, 17, 36, 6, 2, K.ink);
+  r(c, 28, 24, 2, 2, '#5fd0ff');
 }
 function drawSqueak(c: C) {   // 56×28：會吱吱叫的地板（鬆脫的木板）
   r(c, 0, 0, 56, 28, '#3a3a46'); r(c, 1, 1, 54, 26, '#4a4a58'); r(c, 1, 1, 54, 2, '#5f5f70');
@@ -543,6 +564,7 @@ export const NIGHT_ART: Record<string, ArtDef> = {
   'bg-night-boss': { w: W2, h: H2, draw: wrapBg(bgBoss, 'boss', 105, decorBoss) },
   'np-desk1': { w: 120, h: 48, draw: drawDesk }, 'np-desk2': { w: 120, h: 48, draw: drawDesk }, 'np-desk3': { w: 120, h: 48, draw: drawDesk },
   'np-plant': { w: 40, h: 44, draw: drawPlant },
+  'np-smilecup': { w: 20, h: 20, draw: drawSmileCup }, 'np-water': { w: 40, h: 60, draw: drawWater },
   'np-fridge': { w: 72, h: 88, draw: drawFridge },
   'np-tea': { w: 220, h: 52, draw: drawTea },
   'np-cups': { w: 140, h: 52, draw: drawCups },
@@ -579,6 +601,7 @@ export const NIGHT_LIGHTS: Record<string, NLight[]> = {
     { x: 345, y: 22, tint: 0xb8cfff, s: 5, a: 0.2 }, { x: 420, y: 22, tint: 0xb8cfff, s: 5, a: 0.2 },
     { x: 180, y: 52, tint: 0x5fd0ff, s: 2.4, a: 0.22, flicker: 0.1 }, { x: 260, y: 52, tint: 0x5fd0ff, s: 2.4, a: 0.2, flicker: 0.1 }, { x: 340, y: 52, tint: 0x5fd0ff, s: 2.4, a: 0.22, flicker: 0.1 },
     { x: 240, y: 252, tint: 0x5fd38a, s: 4, a: 0.2 },
+    { x: 34, y: 150, tint: 0x4aa8ff, s: 3.4, a: 0.3, flicker: 0.25 },   // 飲水機的藍光
   ],
   pantry: [
     { x: 120, y: 24, tint: 0xcfe8ff, s: 6, a: 0.22 }, { x: 350, y: 24, tint: 0xcfe8ff, s: 5, a: 0.12, flicker: 0.6 },

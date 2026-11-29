@@ -84,6 +84,12 @@ export abstract class LobbyBase extends Phaser.Scene {
   protected menu(m: PickMenu) { return this.guarded(async () => { await this.pick(m); }); }
   protected look(lines: Line[]) { return this.guarded(() => this.dlg.run(lines)); }
 
+  // 頭上冒一小句話（小記的碎念、地板的吱吱聲）
+  protected bubble(x: number, y: number, text: string, color = '#ffd36b') {
+    const tx = this.add.text(x, y, text, { fontFamily: '"DotGothic16"', fontSize: '10px', color, stroke: '#0b0c11', strokeThickness: 3 }).setOrigin(0.5).setDepth(60);
+    this.tweens.add({ targets: tx, y: y - 12, alpha: 0, duration: 1300, delay: 300, onComplete: () => tx.destroy() });
+  }
+
   protected sleep(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, r)); }
   protected fadeTo(key: string, data?: object) {
     this.busy = true;

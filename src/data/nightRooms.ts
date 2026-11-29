@@ -24,6 +24,7 @@ export const NIGHT_ROOMS: Record<string, NRoom> = {
       { id: 'dchair2', tex: 'deskchair', x: 268, y: 60, w: 24, h: 24, color: 0x2a3350, solid: true, use: true },
       { id: 'dchair3', tex: 'deskchair', x: 348, y: 60, w: 24, h: 24, color: 0x2a3350, solid: true, use: true },
       { id: 'bin', x: 36, y: 62, w: 22, h: 26, color: 0x3b404c, solid: true, use: true },
+      { id: 'water', x: 22, y: 140, w: 20, h: 30, color: 0x9fd0ea, label: '飲水機', solid: true, use: true },
     ],
     exits: [
       { id: 'archive', x: 62, y: 8, w: 36, h: 10, ix: 80, iy: 36, to: 'archive', spawn: { x: 240, y: 232 }, label: '檔案室', lock: 'time' },
@@ -56,6 +57,7 @@ export const NIGHT_ROOMS: Record<string, NRoom> = {
       { id: 'console', x: 190, y: 40, w: 120, h: 30, color: 0x26324d, label: '監視器控制台', solid: true, use: true },
       { id: 'note', x: 60, y: 32, w: 36, h: 30, color: 0xfbfaf5, label: '便條', solid: true, use: true },
       { id: 'mug', x: 340, y: 60, w: 18, h: 18, color: 0xf3f0e6, label: '杯', solid: true, use: true },
+      { id: 'smilecup', x: 100, y: 48, w: 10, h: 10, color: 0xf3f0e6, label: '笑臉杯', solid: true, use: true },
       { id: 'chair', x: 232, y: 100, w: 24, h: 24, color: 0x3b404c, label: '椅', solid: false, use: true },
       { id: 'chair2', tex: 'deskchair', x: 320, y: 172, w: 24, h: 24, color: 0x2a2f3c, solid: true, use: true },
       { id: 'boxes3', x: 70, y: 200, w: 30, h: 48, color: 0x9a7c54, solid: true, use: true },

@@ -26,9 +26,10 @@ const BAND = '#3a2a14', BULB_ON = '#fff6c9', BULB_OFF = '#6b5326', RED = '#d6334
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
 
-export function punish(): Promise<void> {
+// special：這個場景專屬的懲罰（加進轉盤、權重較高），例：茶水間泡錯
+export function punish(special: string[] = []): Promise<void> {
   return new Promise(res => {
-    const items = PUNISHMENTS;
+    const items = special.length ? [...PUNISHMENTS, ...special.map(text => ({ text, weight: 3 }))] : PUNISHMENTS;
     const no = nextPunishNo();
     bump('punish');
     // 放大倍率：整數倍，桌機 3 倍、小螢幕 2 倍

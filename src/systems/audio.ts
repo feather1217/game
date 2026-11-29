@@ -7,7 +7,8 @@ import { THEMES, ThemeId, Theme, Track } from '../data/music';
 // - 靜音狀態存在 localStorage；分頁切到背景時自動暫停。
 
 export type SfxName = 'blip' | 'select' | 'confirm' | 'correct' | 'wrong' | 'stamp' | 'spin' | 'pickup' | 'verdict' | 'hit' | 'encounter' | 'door'
-  | 'water' | 'flush' | 'strum' | 'fridge' | 'wind' | 'lid' | 'switch';
+  | 'water' | 'flush' | 'strum' | 'fridge' | 'wind' | 'lid' | 'switch'
+  | 'beep' | 'fart' | 'ding' | 'rustle' | 'boil' | 'click';
 
 const MUTE_KEY = 'retire-bureau:muted';
 const MUSIC_VOL = 0.24;
@@ -68,6 +69,16 @@ export function onMuteChange(f: (m: boolean) => void) { muteListeners.push(f); }
 export function playMusic(id: ThemeId) {
   wanted = id;
   if (ctx && current?.id !== id) switchTo(id);
+}
+
+// 音樂全停（保險櫃開啟的那一刻）。之後 playMusic() 會重新開始
+export function stopMusic() {
+  wanted = null;
+  if (!ctx || !current) return;
+  const old = current;
+  old.out.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+  setTimeout(() => old.stop(), 700);
+  current = null;
 }
 
 function switchTo(id: ThemeId) {
@@ -260,6 +271,31 @@ export function sfx(name: SfxName) {
     case 'switch': // 電燈開關：清脆的喀
       tone(d, 'square', 1500, t, 0.012, 0.08);
       hit(d, t, 0.25, 0.025, 3000);
+      break;
+    case 'beep': // 紅外線亮起前的提示：很輕的一聲嗶
+      tone(d, 'sine', 1900, t, 0.05, 0.05);
+      break;
+    case 'fart': // 椅墊：悠長的一聲「噗——」，尾巴抖兩下
+      tone(d, 'sawtooth', 130, t, 0.45, 0.2, 62);
+      tone(d, 'sawtooth', 96, t + 0.46, 0.12, 0.16, 70);
+      tone(d, 'sawtooth', 88, t + 0.6, 0.08, 0.12, 60);
+      wash(d, t, 0.6, 0.12, 'lowpass', 420);
+      break;
+    case 'ding': // 叮：找到了
+      tone(d, 'sine', 1568, t, 0.5, 0.12);
+      tone(d, 'sine', 2093, t + 0.03, 0.6, 0.08);
+      break;
+    case 'rustle': // 盆栽葉子沙沙響
+      wash(d, t, 0.45, 0.16, 'bandpass', 4200, 0.6);
+      break;
+    case 'boil': // 水滾：咕嚕咕嚕
+      wash(d, t, 1.6, 0.18, 'lowpass', 700, 1.2, 1100);
+      for (let i = 0; i < 10; i++) tone(d, 'sine', 300 + Math.random() * 300, t + 0.1 + Math.random() * 1.4, 0.06, 0.06, 700);
+      break;
+    case 'click': // 開鎖的「喀」
+      tone(d, 'square', 1200, t, 0.012, 0.1);
+      hit(d, t + 0.008, 0.35, 0.03, 3500);
+      tone(d, 'square', 640, t + 0.1, 0.02, 0.08);
       break;
     case 'lid': // 腳踩垃圾桶：踩下去喀、蓋子彈開又關上
       tone(d, 'square', 260, t, 0.03, 0.08);

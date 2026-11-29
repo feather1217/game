@@ -1107,14 +1107,51 @@ export const endAWaitOptions = [{ label: '看完了，繼續。' }];
 export const endAClose: Line[] = [{ who: '小記', text: '本案件，結案。' }];
 
 // ── 5B 叛逃線・夜間潛入 ──
-export const hallBIntro: Line[] = [
+// 後門開場：進門前先選「脫鞋／不脫」（旗標 bn.shoes），之後被抓時小記會吐槽
+export const hallBIntro1: Line[] = [
   { text: '〔大叔帶你繞到輔導局後門。天黑了。〕' },
   { who: '大叔', text: '裡面有個保險櫃，好東西都在裡面。' },
   { who: PLAYER, text: '這是闖空門吧。' },
-  { who: '大叔', text: '這叫自主結訓。' },
+  { who: '大叔', text: '不是闖空門。是「非預約型結訓」。' },
+  { who: PLAYER, text: '……聽起來更可疑了。' },
+  { who: '大叔', text: '你放心，我有經驗。上次我也只是在排隊。' },
+  { who: PLAYER, text: '你那是插隊。' },
+  { who: '大叔', text: '細節。——來，口罩戴上。' },
+  { text: '〔大叔遞給你一個口罩。〕' },
+  { who: '大叔', text: '沒用，但看起來專業。' },
+  { text: '〔你戴上口罩。確實，整個人看起來像要去做壞事的人。〕' },
+  { text: '〔後門門口有一排擦得很亮的地磚。〕' },
+];
+export const shoesPrompt = '進門前，你決定——';
+export const shoesOptions = ['脫鞋，拎在手上。', '不脫。我要穿著鞋行動。'];
+export const shoesOffLines: Line[] = [
+  { text: '〔你把鞋脫了，拎在手上。襪子踩在地磚上，冰涼。〕' },
+  { who: '大叔', text: '……你是來闖空門還是來拜訪的？' },
+  { who: PLAYER, text: '腳步聲比較小。' },
+  { who: '大叔', text: '……有道理。我也脫。' },
+];
+export const shoesOnLines: Line[] = [
+  { text: '〔你穿著鞋，踏進了大廳。鞋跟敲了一聲，還有回音。〕' },
+  { who: '大叔（小聲）', text: '……我什麼都沒聽到。' },
+];
+export const hallBIntro2: Line[] = [
   { text: '〔大廳很暗。一道手電筒的光慢慢掃過來。〕' },
+  { who: '大叔（小聲）', text: '看到那道光了嗎？第一下我讓你看清楚。別被照到。' },
   { who: '大叔（小聲）', text: '找空檔，過來我這邊。' },
 ];
+// 手電筒教學：第一次掃很慢，過了這一輪才會加速
+export const sweepTutorial = '手電筒掃到你就會被抓　先看它怎麼掃';
+export const sweepTutorialDone: Line[] = [{ who: '大叔（小聲）', text: '好，教學結束。她接下來不會再等你了。' }];
+// 被抓之後小記對「鞋子」的吐槽（第一次完整版，之後精簡版）
+export const shoeQuip = (shoes: string | undefined, n: number): Line[] => {
+  if (shoes === 'off') return n === 0
+    ? [{ who: '小記', text: '……光腳。本局地板剛拖過，謝謝配合。' }, { who: '小記', text: '（但夜間闖入，不予加分。）' }]
+    : [{ who: '小記', text: '……又是那雙襪子。' }];
+  if (shoes === 'on') return n === 0
+    ? [{ who: '小記', text: '……鞋印。本局地板剛拖過。' }, { who: '小記', text: '清潔費，記在贊助者帳上。' }]
+    : [{ who: '小記', text: '……又一排鞋印。' }];
+  return [];
+};
 export const caughtLines: Line[] = [
   { who: '小記', text: '……誰？' },
   { text: '〔你被請回了後門。〕' },
@@ -1128,17 +1165,36 @@ export const uncleMeet: Line[] = [
 ];
 export const phoneScene: Line[] = [
   { text: '〔大叔撥了一通電話。櫃台的電話響了。〕' },
-  { who: '小記', text: '……喂？……是。是，我知道。' },
-  { text: '〔小記握著話筒站得直直的，手電筒照著天花板。〕' },
-  { who: '大叔（小聲）', text: '快，她一講就很久。' },
+  { who: '大叔（電話）', text: '喂，是我。對，我是贊助者……' },
+  { who: '大叔（電話）', text: '……不是，我是她的……合作夥伴。' },
+  { text: '〔小記立刻立正，握著話筒站得直直的。手電筒朝上，在天花板畫圈。〕' },
+  { who: '大叔（小聲）', text: '快，趁她講電話。她講完幾句，就會掛。' },
+];
+// 小記講電話的句數＝調虎離山的時間（不用倒數）。每句約 3 秒；最後一句講完，手電筒就放下來
+export const PHONE_CALL: string[] = [
+  '……是。',
+  '……是。贊助者您好。',
+  '……關於評估進度，目前……',
+  '……是，進度良好。',
+  '……是，有人在後門，我會處理。',
+  '……是。……是。我知道。',
+  '……是，我立刻去巡。',
+];
+export const phoneHangUp: Line[] = [
+  { text: '〔小記放下話筒，整理了一下領口。手電筒又開始掃了。〕' },
+  { who: '大叔（小聲）', text: '她講完了。……我剛剛那句「合作夥伴」，聽起來還行吧？' },
 ];
 export const uncleAfter: Line[] = [{ who: '大叔（小聲）', text: '去辦公區。保險櫃在裡面。' }];
+export const uncleAfterEnd: Line[] = [{ who: '大叔（小聲）', text: '她講完了。……再找一次空檔吧。' }];
 
 export const nightBoard: Line[] = [
   { text: '〔夜間公告：本局保險櫃密碼，為本局下班時間。不含冒號。〕' },
   { text: '〔失物招領：主管外套遺留於等候椅，請失主領回。（讀卡機只認制服。）〕' },
+  { text: '〔外套尺寸：M。請失主勿穿著本局拖鞋離開。〕' },
   { text: '〔下方小字：本局沒有加班費。〕' },
 ];
+export const benchPaper: Line[] = [{ text: '〔等候椅旁的舊報紙。頭版：「本局昨日無事」。副標：「前日亦同」。〕' }];
+export const benchCoffee: Line[] = [{ text: '〔一杯冷掉的咖啡。冷到你懷疑它是上個會計年度留下的。杯身寫著：「別人的」。〕' }];
 export const counterSign: Line[] = [{ text: '〔櫃台上立著一塊服務時間牌：「服務時間　依規定。」〕' }];
 export const counterOnPhone: Line[] = [{ who: '小記（講電話中）', text: '……是。是。我知道。' }];
 
@@ -1148,8 +1204,13 @@ export const readerLocked: Line[] = [
 ];
 export const readerOk: Line[] = [
   { text: '〔你把主管外套披上。鏡頭轉過來，停了兩秒。〕' },
-  { text: '〔嗶。讀卡機亮綠燈：「主管，晚安。」門開了。〕' },
-  { who: '大叔（小聲）', text: '……讀卡機認衣服不認人？這間局的資安長是誰？' },
+  { text: '〔讀卡機：「請轉身。確認背影。」〕' },
+];
+export const readerBack: Line[] = [
+  { text: '〔你背對著讀卡機站了一會兒。背後有鏡頭對焦的聲音。〕' },
+  { text: '〔嗶。讀卡機亮綠燈：「背影，確認為主管。晚安。」門開了。〕' },
+  { who: '大叔（小聲）', text: '……讀卡機認衣服不認人？連背影都認？這間局的資安長是誰？' },
+  { who: '大叔（小聲）', text: '我以前也想當主管，因為只要穿外套。' },
 ];
 export const coatFound: Line[] = [
   { text: '〔等候椅的椅背上，掛著一件深灰色西裝外套。領口繡著「主管」。〕' },
@@ -1162,15 +1223,39 @@ export const safeLook: Line[] = [
 ];
 export const safePrompt = '保險櫃・請輸入四位數密碼';
 export const safeWrong: Line[] = [{ text: '〔保險櫃發出刺耳的嗶聲。〕' }];
-export const safeOpen: Line[] = [
+// 開箱：音樂全停 → 先看到內容 → 大叔沉默兩秒（程式裡 sleep）→ 才開口
+export const safeOpenA: Line[] = [
   { text: '〔喀。保險櫃開了。裡面只有一件摺好的紅內褲。〕' },
+  { text: '〔所有的背景聲音，都停了。〕' },
+];
+export const safeOpenB: Line[] = [
   { who: '大叔', text: '……' },
   { who: '大叔', text: '那是我跑路要穿的。送你啦。' },
 ];
-export const lightsOn: Line[] = [
-  { text: '〔啪。燈全亮了。小記坐在第七櫃台，手上一杯茶。〕' },
+export const lightsOnA: Line[] = [
+  { text: '〔小記坐在第七櫃台，手上一杯茶。〕' },
   { who: '小記', text: '本局已等候多時。' },
   { who: '小記', text: '叛逃未遂。' },
+];
+// 小記評語（依你這一路的選擇；systems/clerkReview.ts 組出來，只影響台詞，不影響結局）
+export const reviewIntro: Line[] = [{ who: '小記', text: '依規定，本局宣讀今晚的評語。' }];
+export const reviewShoes = { off: '進門脫鞋。地板給予好評。', on: '進門未脫鞋。地板的意見，已轉達拖把。' };
+export const reviewDisguise = {
+  none: '偽裝紀錄：無。你全程沒被照到。……本局的手電筒很受傷。',
+  allOk: '偽裝紀錄：全數成功。本局的盆栽，今晚被你誇到不好意思。',
+  mixed: (bad: number) => `偽裝紀錄：失敗 ${bad} 次。本局的塑膠盆栽，表示不認識你。`,
+  allBad: (bad: number) => `偽裝紀錄：失敗 ${bad} 次，成功 0 次。……你很有勇氣。`,
+};
+export const reviewOrder = {
+  coatFirst: '先拿外套，再拿鑰匙。有計畫。本局欣賞有計畫的人。',
+  keyFirst: '先坐了我的椅子，才穿主管外套。順序，很有個性。',
+};
+export const reviewFart = '另外，監視室椅墊的聲音，監視器有收音。';
+export const reviewTea = (fails: number): string[] => [
+  '那杯茶。85 度，剛好。',
+  fails === 0 ? '一次就對。……你是不是看過我的便條。' : `你失手了 ${fails} 次。我喝的是第 ${fails + 1} 杯。`,
+];
+export const lightsOnB: Line[] = [
   { who: '小記', text: '……不過贊助者交代，東西照給。她說待會兒親手交給你。' },
   { who: '小記', text: '本案件，結案。' },
 ];
@@ -1219,7 +1304,8 @@ export const disguiseOk: Record<string, Line[]> = {
   lobby: [
     { text: '〔你縮成一團，站得像一盆塑膠盆栽。手電筒在你身上停了三秒。〕' },
     { who: '小記', text: '……這盆栽，剛才不在那裡。' },
-    { who: '小記', text: '……算了。本局的盆栽本來就會自己移動。' },
+    { who: '小記（對著你）', text: '……今天長得挺快。' },
+    { text: '〔她點點頭，把手電筒移開。你不確定盆栽被誇獎是不是一件好事。〕' },
   ],
   office: [
     { text: '〔你抓起牆角的拖把，開始認真地拖地。〕' },
@@ -1228,12 +1314,34 @@ export const disguiseOk: Record<string, Line[]> = {
     { text: '〔她停頓了一下，繼續往前走。你的心跳聲比拖把還大聲。〕' },
   ],
 };
+// 偽裝選錯的吐槽：依「房間 × 選項」；沒有專屬的就用 [選項] 通用版
 export const disguiseBad: Line[][] = [
   [{ who: '小記', text: '本局的盆栽是塑膠的。你在呼吸。' }],
   [{ who: '小記', text: '本局沒有清潔工。上個月裁掉了。' }],
-  [{ who: '小記', text: '日光燈不會喘氣。' }],
+  [{ who: '小記', text: '日光燈不會喘氣。' }, { who: '小記', text: '而且日光燈不會戴口罩。' }],
 ];
+export const disguiseBadRoom: Record<string, Record<number, Line[]>> = {
+  lobby: {
+    0: [{ who: '小記', text: '本局的盆栽是塑膠的。你在呼吸。' }, { who: '小記', text: '而且，盆栽不會在門口穿鞋。' }],
+    1: [{ who: '小記', text: '本局沒有清潔工。上個月裁掉了。' }, { who: '小記', text: '而且你手上沒有拖把。你手上什麼都沒有。' }],
+  },
+  office: {
+    0: [{ who: '小記', text: '本局辦公區的盆栽，在你左邊。那盆有葉子。' }],
+    2: [{ who: '小記', text: '日光燈在天花板。你在地上。' }],
+  },
+};
+export const disguiseBadLines = (room: string, i: number): Line[] => disguiseBadRoom[room]?.[i] ?? disguiseBad[i];
 export const sentBack = (place: string): Line[] => [{ text: `〔你被請回了${place}。〕` }];
+export const sentBackLobby: Line[] = [
+  { text: '〔你被請回了後門。〕' },
+  { text: '〔後門的大叔假裝沒看到你。他在看天花板。〕' },
+];
+export const plantLook: Line[] = [
+  { text: '〔大廳中央的塑膠盆栽，葉片很大。你躲在後面，剛好擋住身體。〕' },
+  { text: '〔葉子被你碰一下，沙沙響。……你最好不要亂動。〕' },
+];
+export const plantRustle = '沙沙——';
+export const plantClerk: Line[] = [{ who: '小記', text: '……有風？門窗都關著。' }];
 
 // ── 大廳 ──
 export const counterNote: Line[] = [
@@ -1254,30 +1362,50 @@ export const officeIntro: Line[] = [
 ];
 export const laserHit: Line[] = [{ text: '〔紅外線被切斷。警報嗶了一聲，又自己安靜了。〕' }];
 export const squeakText = '吱——';
+export const squeakWho = '……誰？';
+export const squeakGone = '……老鼠吧。';
+export const squeakHint = '站著別動！　三秒';
+export const officeIntroFollow: Line[] = [
+  { text: '〔飲水機的藍光在牆角一閃一閃。每張桌上的螢幕保護程式，把反光投在天花板上慢慢繞圈。〕' },
+  { who: '大叔（電話）', text: '地板有兩塊會吱吱叫。踩到了，她會來看。這時候別動，站著三秒，她就走了。' },
+];
 export const NIGHT_LOOKS: Record<string, Line[]> = {
+  // 三張桌子的便利貼：日常廢話裡夾著真正的數字線索（17 時／第七櫃台／分鐘數 30）
   desk1: [
+    { text: '〔桌面貼滿便利貼。「下班了嗎？沒有。」「便當訂了嗎？訂了。吃了嗎？沒有。」〕' },
     { text: '〔桌上放著一份未批的公文：「請於 17 時下班前完成。」〕' },
-    { text: '〔「17 時」後面本來還有分鐘數，被人用立可白整個塗掉了。〕' },
+    { text: '〔「17 時」後面本來還有分鐘數，被人用立可白整個塗掉了。旁邊的便利貼：「立可白借我，謝謝。——還你，用完了。」〕' },
   ],
   desk2: [
     { text: '〔桌牌：「小記　第七櫃台（夜間代班）」。〕' },
+    { text: '〔螢幕邊貼著便利貼：「今天的我：已讀。」「明天的我：也已讀。」〕' },
     { text: '〔抽屜裡全是紅色的「不合格」章，數量驚人。其中一顆的握把，被磨得特別亮。〕' },
   ],
   desk3: [
-    { text: '〔電腦的螢幕保護程式：「本局為您服務」。服務對象一欄是空的。〕' },
+    { text: '〔電腦的螢幕保護程式：「本局為您服務」。服務對象一欄是空的。螢幕的反光，在桌面上慢慢繞圈。〕' },
+    { text: '〔便利貼：「冷氣開太強，我是人，不是烏龍。」〕' },
     { text: '〔螢幕邊貼著打卡須知：「本局所有時間，分鐘數一律為 30。不接受 29，也不接受 31。」〕' },
   ],
+  water: [{ text: '〔飲水機。藍色的指示燈在夜裡一閃一閃，像在說：「我也想下班。」〕' }],
   trashB: [{ text: '〔垃圾桶裡有一堆用過的烏龍茶包。喝茶的人心意已決。〕' }],
   fridge: [
     { text: '〔冰箱上貼著便條：「糖：不要。我說不要就是不要。」〕' },
     { text: '〔裡面一排布丁，每個都寫著名字。第七櫃台的那個被吃了一半。〕' },
   ],
-  cups: [{ text: '〔杯櫃裡三種杯子：紙杯、印著「贊助者」的馬克杯、和一個杯底寫著「第七櫃台」的白色馬克杯。〕' }],
+  cups: [
+    { text: '〔杯櫃裡三種杯子：紙杯、印著「贊助者」的馬克杯、和一個杯底寫著「第七櫃台」的白色馬克杯。〕' },
+    // TODO（擁有者）：白色馬克杯杯身上的字，之後換成真正的內容
+    { text: '〔白色馬克杯的杯身，印著一行小字：【杯身上的字】。〕' },
+  ],
+  smilecup: [{ text: '〔便條旁立著一個茶杯，上面畫著歪歪的笑臉。笑得有點勉強，像在說：「我知道你在看。」〕' }],
   table: [{ text: '〔桌上放著一份員工旅遊意願調查。勾選的全是「不參加」。〕' }],
   note: [{ text: '〔螢幕邊貼著一張便條：「水溫 85 度。再燙她不喝，再冷她更不喝。」〕' }],
   mug: [{ text: '〔馬克杯上寫著：「世界上最好的主管」。杯底寫著：「（這是她自己買的）」。〕' }],
   copier: [{ text: '〔影印機吐出一張紙。是你的臉。標題：「本局檔案照（已同步存檔）」。〕' }],
-  portrait: [{ text: '〔牆上掛著「主管」的肖像：一個空白的相框。主管本人在午休，已經午休三年。〕' }],
+  portrait: [
+    { text: '〔牆上掛著「模範輔導員」的畫像：一個空白的人形，臉上只有一雙眼睛。〕' },
+    { text: '〔你往左走，眼睛往左轉。你往右走，眼睛往右轉。……你決定不再測試了。〕' },
+  ],
   bossdesk: [{ text: '〔桌上有一張感謝狀：「贊助者敬贈」。還有一杯沒喝完的茶，涼了。〕' }],
   plant: [{ text: '〔是塑膠盆栽。你剛才的偽裝，原來是這個。〕' }],
   plant2: [{ text: '〔又一盆塑膠盆栽。主管室的這盆，葉子上還貼了一張「請勿澆水」。〕' }],
@@ -1311,6 +1439,25 @@ export const NIGHT_DOCS: Record<string, { title: string; text: () => string }> =
   c5: { title: '機密：主管室門鎖', text: () => '【機密】主管室門鎖密碼（四位數）\n────────────\n前兩碼：請見辦公區小記的桌牌\n後兩碼：本局成立年數（個位數請補零）\n\n（請勿告訴任何人。尤其是那位大叔。）' },
   c6: { title: '申訴單', text: () => '申訴單　累計 1,024 份\n────────────\n處理狀態：全部未讀\n承辦人：小記\n備註：她有看，只是不想回' },
 };
+// 櫃面標籤：翻開之前先看到的公文標題（笑點），再接真正的內容
+export const CABINET_LABEL: Record<string, string> = {
+  c1: '《關於本局咖啡機的 37 次會議紀錄》',
+  c2: '《歷屆慶祝活動紀實（空白）》',
+  c3: '《贊助者來函（請勿回信，她會直接殺過來）》',
+  c4: '《年度預算：電池、茶包與一個轉盤》',
+  c5: '《關於「請勿告訴那位大叔」之保密作業程序》',
+  c6: '《申訴單（已讀不回專案）》',
+};
+export const cabinetOpen = (id: string): Line[] => [
+  { text: `〔你拉開${id === 'c1' ? '櫃 A' : id === 'c2' ? '櫃 B' : id === 'c3' ? '櫃 C' : id === 'c4' ? '櫃 D' : id === 'c5' ? '櫃 E' : '櫃 F'}。卷宗封面寫著：${CABINET_LABEL[id]}〕` },
+];
+export const foundE: Line[] = [
+  { who: '大叔（電話）', text: '你找到了？……你比我專業。' },
+  { who: '大叔（電話）', text: '我剛剛翻了半小時，翻到的都是咖啡機。' },
+];
+export const archiveLights: Line[] = [
+  { text: '〔鑰匙轉動，喀。檔案室的日光燈，一盞一盞亮了起來。〕' },
+];
 function getPunish() { return (JSON.parse(localStorage.getItem('retire-bureau:save:v1') ?? '{}').flags?.punishNo as number) ?? 0; }
 
 // ── 檔案室／主管室的門 ──
@@ -1318,18 +1465,30 @@ export const archiveLocked: Line[] = [
   { text: '〔檔案室的門上了鎖。門上貼著：「鑰匙由最後離開監視室的人保管。」〕' },
 ];
 export const archiveOk: Line[] = [
-  { text: '〔鑰匙轉了一圈，喀。檔案室的門開了。〕' },
+  { text: '〔鑰匙插進去，轉了一圈。喀。檔案室的門開了。〕' },
   { who: '大叔（電話）', text: '最後離開監視室的人……是誰？算了，開了就好。' },
 ];
 export const keyFound: Line[] = [
   { text: '〔你坐到椅子上，椅墊有點硬。伸手一摸，墊子底下有一把鑰匙。〕' },
   { text: '〔吊牌：「檔案室」。看來最後離開的人，把椅墊當保險箱。〕' },
 ];
+export const seatFart: Line[] = [
+  { text: '〔椅墊發出一聲悠長的「噗——」。你和椅子都沉默了。〕' },
+];
+export const seatFartAlert: Line[] = [
+  { text: '〔遠處巡邏的腳步聲停了一下。……接著，往這個方向多繞了一圈。〕' },
+];
+export const seatFartText = '噗——';
 export const keyGone: Line[] = [{ text: '〔辦公椅。還有一點體溫。……你默默把手縮回來。〕' }];
+export const patrolSniff = '……什麼聲音？';
 export const bossLocked: Line[] = [{ text: '〔主管室的門上有一個四位數密碼鎖。〕' }];
 export const bossCodePrompt = '主管室・請輸入四位數密碼';
 export const bossWrong: Line[] = [{ text: '〔鎖頭喀了一聲，沒有反應。〕' }];
 export const bossOk: Line[] = [{ text: '〔喀。門開了。裡面一片漆黑，只有保險櫃上的小燈亮著。〕' }];
+export const bossRoomIntro: Line[] = [
+  { text: '〔主管室。深色木質牆板、厚厚的地毯，一踩下去就沒聲音。〕' },
+  { text: '〔牆上「模範輔導員」的畫像，眼睛慢慢轉向你。〕' },
+];
 
 // ── 茶水間：泡茶引開小記 ──
 export const teaIntro: Line[] = [
@@ -1348,27 +1507,64 @@ export const teaBad: Line[] = [
   { who: '小記（對講機）', text: '……這不是我的口味。' },
   { who: '小記（對講機）', text: '你是誰？……不重要。依規懲處。' },
 ];
+// 每一題要先在別處找到線索才解鎖；沒線索時茶具台只會給你一個問號
+export const teaMenuPrompt = '茶具台上有四個標籤，你要先處理哪一項？';
+export const TEA_LABELS = ['水溫', '茶葉', '糖', '杯子'];
+export const teaLockedLabel = '？？？（還沒有線索）';
+export const teaLocked: Line[][] = [
+  [{ text: '〔水溫旋鈕沒有刻度。你完全沒頭緒。……先去別的地方找找，有人應該寫過。〕' }],
+  [{ text: '〔茶包罐上沒有標籤。你不知道她喝哪一種。……先去別的地方找找。〕' }],
+  [{ text: '〔糖罐和代糖並排站著。你不敢亂加。……先去別的地方找找。〕' }],
+  [{ text: '〔杯子有好幾種。你不知道哪個是她的。……先去別的地方找找。〕' }],
+];
+export const teaClueGot = (i: number): Line[] => [{ text: `〔你把線索記在腦中：${TEA_LABELS[i]}。〕` }];
+export const teaNoClue: Line[] = [{ text: '〔你還沒有任何一項線索。茶具台沉默地看著你。〕' }];
+export const teaRight: Line[] = [{ text: '〔這一項，你確定了。〕' }];
+export const teaWrongQuip: Line[][] = [
+  [{ text: '〔你試了一下水溫。對講機傳來一聲嘆息。〕' }],
+  [{ text: '〔你丟進一包不對的茶。對講機傳來一聲嘆息。〕' }],
+  [{ text: '〔你加了不該加的糖。對講機傳來一聲嘆息。〕' }],
+  [{ text: '〔你拿了不對的杯子。對講機傳來一聲嘆息。〕' }],
+];
+// 泡錯：茶水間專屬懲罰（加進轉盤，權重較高）
+export const TEA_PUNISH = ['用沒加糖的烏龍洗臉', '對著茶具台鞠躬道歉三次', '把剛剛泡壞的那杯，喝一口（想像的）'];
+export const teaBrew: Line[] = [
+  { text: '〔水壺開始咕嚕咕嚕。白色的蒸氣從壺嘴冒出來，一路飄到天花板。〕' },
+];
 export const teaOk: Line[] = [
   { text: '〔你把茶放在門口，按下對講機的呼叫鈕。〕' },
-  { who: '小記（對講機）', text: '……我的茶？' },
+  { who: '小記（對講機）', text: '……有人泡我的茶？' },
   { who: '小記（對講機）', text: '（停頓）……剛好。烏龍、八十五度、無糖。' },
   { text: '〔腳步聲遠去。走廊盡頭的手電筒光不見了。〕' },
   { who: '大叔（電話）', text: '搞定。她今晚不會再出現。' },
 ];
 export const teaDone: Line[] = [{ text: '〔茶具台已經收乾淨了。小記還沒回來。〕' }];
 
+// 喘息點：泡完茶，大叔趁空檔講冷笑話（不影響任何進度）
+export const uncleJoke: Line[] = [
+  { who: '大叔（電話）', text: '她一時半刻不會回來。喘口氣，我講個笑話。' },
+  { who: '大叔（電話）', text: '公文問印章：「你為什麼老是壓著我？」' },
+  { who: '大叔（電話）', text: '印章說：「我不壓你，你怎麼會有效力。」' },
+  { text: '〔……（沉默三秒）〕' },
+  { who: PLAYER, text: '……' },
+  { who: '大叔（電話）', text: '你沒笑。沒關係，這個笑話在本局，平均要三年才有人懂。' },
+  { who: '大叔（電話）', text: '好，休息夠了。繼續。' },
+];
+
 // ── 保險櫃：兩人鎖，要和大叔同時轉 ──
 export const syncIntro: Line[] = [
   { text: '〔保險櫃的密碼對了，但面板亮起：「雙人鑰匙，請同步轉動。」〕' },
   { who: '大叔（電話）', text: '另一把鑰匙在我這邊。我數到三，我們一起轉。' },
   { who: '大叔（電話）', text: '等我說「現在」再按，太早太晚都不行。按 空白／A。' },
+  { who: '大叔（電話）', text: '要對上三次。失手只退一步，不用整個重來。' },
 ];
-export const syncEarly: Line[] = [{ who: '大叔（電話）', text: '太早了啦！我還沒喊！重來。' }];
-export const syncLate: Line[] = [{ who: '大叔（電話）', text: '太慢了啦！我手都酸了！重來。' }];
+export const syncEarly: Line[] = [{ who: '大叔（電話）', text: '太早了啦！我還沒喊！……退一步，再來。' }];
+export const syncLate: Line[] = [{ who: '大叔（電話）', text: '太慢了啦！我手都酸了！……退一步，再來。' }];
 export const syncCount = '大叔：三……二……一……';
 export const syncGo = '現在！';
-export const syncNice: Line[] = [{ who: '大叔（電話）', text: '好！再一次，我們要連續三次對上才行。' }];
+export const syncNice: Line[] = [{ who: '大叔（電話）', text: '好！再一次，還差一點。' }];
 export const syncDone: Line[] = [{ text: '〔兩把鑰匙同時轉動。喀。〕' }];
+export const syncHud = (ok: number) => `同步 ${'●'.repeat(ok)}${'○'.repeat(3 - ok)}`;
 
 // ════════ 5B 追逐戰（小追逐＝偽裝失敗；大追逐＝保險櫃開了之後）════════
 export const chaseHud = (n: number) => `追兵逼近！　空白／A：推倒文件櫃擋人　${'●'.repeat(n)}${'○'.repeat(3 - n)}`;
@@ -1438,5 +1634,14 @@ export const chaseBigCaught: Line[] = [
 ];
 export const chaseWin: Line[] = [
   { text: '〔你衝向後門，一腳踹開——〕' },
+];
+// 燈亮之前：先全黑兩秒（程式裡 sleep），小記們齊聲「本局——」
+export const blackoutLines: Line[] = [
+  { who: '小記們（合聲）', text: '本局——' },
+];
+export const lightsFlash: Line[] = [
   { text: '〔啪。燈全亮了。所有小記在同一秒停下腳步，整齊劃一地轉向櫃台。〕' },
 ];
+// 手寫小卡特寫（內容是私人的，先用【】佔位；之後換成手寫小卡的圖：data/art.ts 的 CLUES.card）
+export const cardLines: string[] = ['【手寫小卡的內容】'];
+export const cardCaption = '〔贊助者的手寫小卡。〕　（空白／點一下，繼續）';

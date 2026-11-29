@@ -93,7 +93,8 @@ export class Chase {
     });
     s.physics.add.collider(this.chasers, s.walls);
     s.physics.add.collider(this.chasers, s.solids);
-    s.physics.add.collider(this.chasers, this.obstacles);
+    // 撞上倒下的文件櫃：被絆倒一下（頭上冒星星）
+    s.physics.add.collider(this.chasers, this.obstacles, c => this.trip(c as Phaser.Physics.Arcade.Sprite));
     s.physics.add.collider(this.chasers, this.chasers);
     this.t0 = s.time.now;
     this.nextBurst = s.time.now + (o.grace ?? 1200) + 3500;
@@ -122,7 +123,7 @@ export class Chase {
     const key = CABINETS[Math.floor(Math.random() * CABINETS.length)];
     const img = s.add.image(x, y - 34, key).setScale(0.5).setAlpha(0).setDepth(30);
     const shadow = s.add.ellipse(x, y + 14, 36, 8, 0x05070d, 0.4).setDepth(5.9).setScale(0.4);
-    s.tweens.add({ targets: img, y: y - 2, alpha: 1, duration: 210, ease: 'Quad.in', onComplete: () => { this.puff(x, y + 12, 8); sfx('hit'); s.cameras.main.shake(110, 0.006); } });
+    s.tweens.add({ targets: img, y: y - 2, alpha: 1, duration: 210, ease: 'Quad.in', onComplete: () => { this.puff(x, y + 12, 8); this.papers(x, y); sfx('hit'); s.cameras.main.shake(110, 0.006); } });
     s.tweens.add({ targets: shadow, scale: 1, duration: 210 });
     const z = s.add.zone(x, y + 6, 44, 24);
     s.physics.add.existing(z, true);
@@ -132,6 +133,27 @@ export class Chase {
     this.obstacleViews.push(img, shadow);
     s.tweens.add({ targets: [img, shadow], alpha: 0.2, delay: OBSTACLE_MS - 700, duration: 700 });
     s.time.delayedCall(OBSTACLE_MS, () => { this.obstacles.remove(z, true, true); img.destroy(); shadow.destroy(); });
+  }
+
+  // 被倒下的文件櫃絆倒：0.9 秒起不來
+  private trip(c: Phaser.Physics.Arcade.Sprite) {
+    const now = this.s.time.now;
+    if (!c.active || now < ((c.getData('tripUntil') as number) ?? 0) + 600) return;
+    c.setData('tripUntil', now + 900);
+    c.setVelocity(0, 0);
+    sfx('hit');
+    this.pop(c, '✦');
+    this.s.tweens.add({ targets: c, angle: (c.flipX ? -1 : 1) * 80, duration: 140, yoyo: true, hold: 620, onComplete: () => c.setAngle(0) });
+  }
+
+  // 文件櫃倒下：裡面的紙張飛得到處都是
+  private papers(x: number, y: number) {
+    for (let i = 0; i < 16; i++) {
+      const p = this.s.add.rectangle(x, y, 4 + Math.random() * 3, 3 + Math.random() * 2, 0xf3f0e6, 0.95).setDepth(31).setAngle(Math.random() * 180);
+      const dx = (Math.random() - 0.5) * 70, dy = -10 - Math.random() * 26;
+      this.s.tweens.add({ targets: p, x: x + dx, y: y + dy, angle: p.angle + 360 * (Math.random() - 0.5), duration: 380, ease: 'Quad.out' });
+      this.s.tweens.add({ targets: p, y: y + dy + 26 + Math.random() * 14, x: x + dx * 1.3, alpha: 0, delay: 380, duration: 900 + Math.random() * 500, onComplete: () => p.destroy() });
+    }
   }
 
   private puff(x: number, y: number, n: number) {
@@ -197,6 +219,7 @@ export class Chase {
       if (hot && !mk) { mk = s.add.text(c.x, c.y - 40, '!', { fontFamily: '"DotGothic16"', fontSize: '14px', color: '#ff4d5e', stroke: '#0b0c11', strokeThickness: 3 }).setOrigin(0.5).setDepth(50); c.setData('mark', mk); }
       if (mk) { mk.setPosition(c.x, c.y - 38 + Math.sin(now / 60) * 1.5); if (!hot) { mk.destroy(); c.setData('mark', null); } }
       this.shadows[i]?.setPosition(c.x, c.y - 1);
+      if (now < ((c.getData('tripUntil') as number) ?? 0)) { c.setVelocity(0, 0); continue; }   // 被絆倒中
 
       if (since < grace) { c.setVelocity(0, 0); this.flash(c, Math.PI / 2); continue; }
       // 單數號的追兵不直線追，而是預判你的位置（包抄）
