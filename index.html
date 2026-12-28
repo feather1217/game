@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>退伍輔導局</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+</head>
+<body>
+  <div class="frame">
+    <div class="bar">
+      <span class="title">退伍輔導局</span>
+      <span class="sub">重返人類社會適應評估</span>
+      <span class="tools">
+        <button id="bookBtn" type="button" title="役期紀錄冊" hidden>▤ 紀錄冊</button>
+        <button id="muteBtn" type="button" aria-pressed="false" title="音樂開關">♪ 開</button>
+        <button id="fsBtn" type="button" title="全螢幕" hidden>⛶</button>
+      </span>
+    </div>
+    <p class="rotate">建議把手機橫放遊玩</p>
+    <div id="stage">
+      <div id="game"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

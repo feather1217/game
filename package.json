@@ -1,0 +1,25 @@
+{
+  "name": "retire-bureau",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "退伍輔導局 — 像素風機關解謎冒險遊戲",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
+    "preview": "vite preview",
+    "hash": "node scripts/hash.mjs",
+    "vault": "node scripts/vault.mjs",
+    "binary": "node scripts/binary.mjs",
+    "book": "node scripts/book.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.80.1",
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/sql.js": "^1.4.9",
+    "typescript": "5.5.4",
+    "vite": "5.4.8"
+  }
+}

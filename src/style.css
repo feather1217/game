@@ -1,0 +1,270 @@
+:root{
+  --ground:#0e0f14;
+  --panel:#15171f;
+  --ink:#e8eaf0;
+  --muted:#8a90a3;
+  --stamp:#d6334b;
+  --line:#2a2e3b;
+  --pad:rgba(255,255,255,.07);
+  --pad-active:rgba(214,51,75,.5);
+  color-scheme: dark;
+  --font-disp:"DotGothic16","Noto Sans TC",sans-serif;
+  --font-body:"Noto Sans TC",system-ui,sans-serif;
+}
+html,body{height:100%;}
+body{
+  margin:0;background:var(--ground);color:var(--ink);
+  font-family:var(--font-body);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-bottom,0px));
+  overflow:hidden;
+  touch-action:manipulation; /* 手機連點不會放大頁面 */
+  box-sizing:border-box;
+}
+/* 舞台盡量填滿視窗：寬度受「視窗寬」與「視窗高扣掉標題列和說明 ×16/9」兩者限制 */
+.frame{width:min(100%,1280px,calc((100vh - 64px) * 16 / 9));display:flex;flex-direction:column;gap:8px;}
+@supports (height:100dvh){ .frame{width:min(100%,1280px,calc((100dvh - 64px) * 16 / 9));} }
+.bar{display:flex;align-items:center;gap:10px;font-family:var(--font-disp);}
+.bar .title{font-size:1.05rem;letter-spacing:.08em;}
+.bar .sub{font-size:.72rem;color:var(--muted);letter-spacing:.04em;margin-right:auto;}
+.bar .tools{display:flex;gap:6px}
+.bar .tools button{font-family:var(--font-disp);font-size:.75rem;color:var(--ink);background:var(--pad);
+  border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;line-height:1.3}
+.bar .tools button[aria-pressed="true"]{color:var(--muted)}
+.rotate{display:none;margin:0;font-size:.72rem;color:var(--muted);text-align:center}
+#stage{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;
+  box-shadow:0 10px 40px rgba(0,0,0,.5);}
+#game{position:absolute;inset:0;overflow:hidden;border-radius:inherit;}
+/* 畫布解析度 ≥ 螢幕實際像素（見 systems/display.ts），讓瀏覽器「平滑」縮小。
+   Phaser 開了 pixelArt 會在畫布上塞 image-rendering:pixelated，縮小時會直接丟像素、中文筆畫斷掉變糊，這裡蓋掉 */
+#game canvas{display:block;width:100%!important;height:100%!important;image-rendering:auto!important}
+
+/* ══ 像素風介面：方塊邊框、硬陰影、像素字、立體按鈕（不用圓角、漸層、模糊）══ */
+:root{
+  --px-frame:0 0 0 3px #0b0c11,0 0 0 6px #e8eaf0,0 0 0 9px #0b0c11,10px 10px 0 6px rgba(0,0,0,.45);
+  --px-btn:inset -3px -3px 0 #2b2f3a,inset 3px 3px 0 #5a6070;
+  --px-btn-down:inset 3px 3px 0 #2b2f3a,inset -3px -3px 0 #5a6070;
+  --px-ok:inset -3px -3px 0 #8e1d30,inset 3px 3px 0 #ff7a8c;
+  --px-ok-down:inset 3px 3px 0 #8e1d30,inset -3px -3px 0 #ff7a8c;
+  --px-inset:inset 3px 3px 0 #000,inset -3px -3px 0 #2a2e3b;
+}
+.pxbtn,.modal button,.viewer .acts button,.sql button.run,.sql button.submit{
+  font-family:var(--font-disp);font-size:.9rem;letter-spacing:.08em;color:var(--ink);cursor:pointer;
+  border:none;border-radius:0;background:#3b404c;box-shadow:var(--px-btn);padding:8px 14px}
+.modal button:active,.viewer .acts button:active,.sql button.run:active{box-shadow:var(--px-btn-down)}
+.modal .ok,.viewer .acts button.ok,.sql button.submit{background:var(--stamp)!important;color:#fff!important;box-shadow:var(--px-ok)}
+.modal .ok:active,.viewer .acts button.ok:active,.sql button.submit:active{box-shadow:var(--px-ok-down)}
+.modal button:focus-visible,.viewer .acts button:focus-visible,.sql button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+
+/* 手機虛擬鍵 */
+.pad{position:absolute;bottom:10px;left:10px;display:grid;
+  grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);
+  gap:4px;touch-action:none;user-select:none;z-index:5;opacity:.9;}
+.pad button,.act{font-family:var(--font-disp);color:var(--ink);background:#3b404c;border:none;border-radius:0;
+  box-shadow:var(--px-btn),0 0 0 2px #0b0c11;font-size:1rem;display:flex;
+  align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;cursor:pointer;}
+.pad button:active,.act:active{box-shadow:var(--px-btn-down),0 0 0 2px #0b0c11;background:#4a2a32}
+.pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}
+.pad .mid{grid-area:2/2;border:none;background:transparent;pointer-events:none;color:var(--muted);font-size:.7rem;box-shadow:none}
+.act{position:absolute;bottom:14px;right:12px;width:58px;height:58px;
+  font-size:.95rem;z-index:5;opacity:.92;flex-direction:column;line-height:1.1}
+.act small{font-size:.6rem;color:var(--muted)}
+
+/* 密碼鍵盤、文字輸入框（需要時才產生，見 ui/controls.ts） */
+.modal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.78);z-index:8;outline:none;animation:fadein .12s steps(2)}
+.modal .box{background:#15171f;border-radius:0;box-shadow:var(--px-frame);font-family:var(--font-disp);
+  padding:14px;width:min(80%,250px);display:flex;flex-direction:column;gap:10px;animation:pop-px .2s steps(3)}
+.modal.textbox .box{width:min(88%,330px)}
+.modal .q{font-size:.85rem;color:#cfd3e0;line-height:1.5;padding-bottom:8px;border-bottom:2px dashed #2a2e3b}
+.modal .row2{display:flex;gap:8px}
+.modal .row2 button{flex:1;padding:9px 0}
+.modal input{font-family:var(--font-disp);font-size:16px;padding:9px 10px;background:#0b0c11;color:var(--ink);
+  border:none;border-radius:0;box-shadow:var(--px-inset);outline:none;min-width:0}
+.modal input:focus{box-shadow:var(--px-inset),0 0 0 2px #ffd36b}
+.modal .disp{font-family:var(--font-disp);font-size:1.8rem;letter-spacing:.35em;text-align:center;color:#ff4d5e;
+  background:#0b0c11;box-shadow:var(--px-inset);padding:8px 0 8px .35em;min-height:1.4em}
+.modal .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modal .grid button{font-size:1.1rem;padding:9px 0}
+
+/* SQL 稽核終端機：蓋滿整個視窗，遊戲畫面太小放不下 */
+.sql{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.85);padding:20px;box-sizing:border-box}
+.sql .box{width:min(100%,720px);max-height:100%;display:flex;flex-direction:column;gap:8px;
+  background:#15171f;border-radius:0;box-shadow:var(--px-frame);padding:14px;box-sizing:border-box;overflow:hidden}
+.sql .head{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-disp);font-size:.95rem;
+  margin:-14px -14px 0;padding:6px 12px;background:#2f5f4a;color:#e8eaf0;box-shadow:inset 0 -3px 0 #1f3f31}
+.sql .head button{background:none;border:none;box-shadow:none;color:#e8eaf0;font-size:1.1rem;cursor:pointer;padding:0 4px}
+.sql .brief{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;font-family:var(--font-disp)}
+.sql code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.sql textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;min-height:84px;resize:vertical;
+  background:#0b0c11;color:#7fe0a0;border:none;border-radius:0;box-shadow:var(--px-inset);padding:10px;outline:none}
+.sql .bar2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sql .status{font-size:.78rem;color:var(--muted);font-family:var(--font-disp)}
+.sql .status.err{color:#ff8a9a}
+.sql .out{flex:1 1 auto;min-height:60px;overflow:auto;border-radius:0;box-shadow:var(--px-inset);background:#0b0c11}
+.sql table{border-collapse:collapse;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;width:100%}
+.sql th,.sql td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.sql th{color:var(--muted);font-weight:500;position:sticky;top:0;background:#0b0c11}
+.sql td.null{color:var(--muted);font-style:italic}
+.sql .answer{display:flex;gap:8px}
+.sql .answer input{flex:1;min-width:0;font-family:var(--font-disp);font-size:16px;padding:7px 10px;background:#0b0c11;
+  color:var(--ink);border:none;border-radius:0;box-shadow:var(--px-inset);outline:none}
+
+/* 檢視視窗（Wii 畫面、大頭照、道具說明）：蓋在 SQL 終端機之上 */
+.viewer,.punish{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.82);padding:20px;box-sizing:border-box;animation:fadein .12s steps(2)}
+.viewer .box{background:#15171f;border-radius:0;box-shadow:var(--px-frame);padding:0 14px 14px;font-family:var(--font-disp);
+  box-sizing:border-box;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto;
+  width:min(100%,600px);animation:pop-px .2s steps(3)}
+.viewer .head{margin:0 -14px;padding:6px 12px;font-size:.95rem;letter-spacing:.1em;color:#fff;
+  background:#3a5a8c;box-shadow:inset 0 -3px 0 #26324d}
+.viewer .media{padding:6px;background:#0b0c11;box-shadow:var(--px-inset)}
+.viewer .media img{display:block;width:100%;height:auto;max-height:58vh;object-fit:contain;background:#000}
+.viewer .media img.pixel{image-rendering:pixelated}
+.viewer .ph{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;
+  color:var(--muted);font-size:.85rem;line-height:1.7;white-space:pre-wrap;
+  background:repeating-linear-gradient(45deg,#11131a 0 8px,#15171f 8px 16px)}
+.viewer .desc{font-size:.88rem;line-height:1.7;color:var(--ink);white-space:pre-wrap}
+.viewer .desc.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;background:#f3f0e6;color:#20242e;
+  padding:10px 12px;box-shadow:0 0 0 3px #20242e,4px 4px 0 3px rgba(0,0,0,.35)}
+.viewer .acts{display:flex;gap:8px;justify-content:flex-end}
+
+/* ── 懲罰轉盤（像素風）：方塊邊框、平塗色、像素字、逐格動畫，不用圓角／漸層／模糊 ── */
+.punish{background:rgba(14,5,8,.86)}
+.punish .box{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:0 0 14px;max-width:100%;max-height:100%;overflow:visible;font-family:var(--font-disp);
+  background:#15171f;border-radius:0;animation:pop-px .24s steps(3) both;
+  box-shadow:0 0 0 3px #0b0c11,0 0 0 6px #e8eaf0,0 0 0 9px #0b0c11,12px 12px 0 6px rgba(0,0,0,.45)}
+.punish .box.shake{animation:shake-px .4s steps(1)}
+.punish .bar{align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:6px 12px;background:var(--stamp);color:#fff;font-size:1rem;letter-spacing:.2em;
+  box-shadow:inset 0 -3px 0 #8e1d30}
+.punish .bar .no{font-size:.75rem;letter-spacing:.08em;color:#ffe08a}
+.punish .body{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 18px;padding:0 14px}
+.punish .stage{position:relative;line-height:0}
+.punish canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.punish .stamp{position:absolute;left:50%;top:50%;line-height:1.2;font-size:2.4rem;letter-spacing:.08em;color:var(--stamp);
+  padding:2px 10px;background:#f3f0e6;pointer-events:none;
+  box-shadow:0 0 0 3px var(--stamp),0 0 0 6px #f3f0e6,0 0 0 9px var(--stamp),6px 6px 0 6px rgba(0,0,0,.4);
+  opacity:0;transform:translate(-50%,-50%) rotate(-12deg)}
+.punish .stamp.on{animation:stamp-px .3s steps(3) forwards}
+/* 懲處清單：像 RPG 選單 */
+.punish .list{list-style:none;margin:0;padding:8px 10px;min-width:190px;max-width:260px;background:#0b0c11;
+  box-shadow:0 0 0 3px #2a2e3b}
+.punish .list li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 18px;position:relative;
+  font-size:.92rem;line-height:1.35;color:#8a90a3}
+.punish .list li b{flex:none;width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  font-weight:400;font-size:.8rem;color:#fff;background:var(--c);box-shadow:inset -2px -2px 0 rgba(0,0,0,.35)}
+.punish .list li.cur{color:#fff}
+.punish .list li.cur::before{content:"▶";position:absolute;left:0;color:#ffd36b;font-size:.75rem}
+.punish .list li.win{color:#ffe08a;background:#2a2410;animation:blink-px .32s steps(1) infinite}
+.punish .go{font-family:var(--font-disp);font-size:1.05rem;letter-spacing:.25em;min-width:150px;padding:9px 20px;
+  cursor:pointer;color:#fff;border:none;border-radius:0;background:var(--stamp);
+  box-shadow:inset -3px -3px 0 #8e1d30,inset 3px 3px 0 #ff7a8c,0 0 0 3px #0b0c11}
+.punish .go:active:not(:disabled){box-shadow:inset 3px 3px 0 #8e1d30,inset -3px -3px 0 #ff7a8c,0 0 0 3px #0b0c11}
+.punish .go:disabled{background:#4a4f5c;box-shadow:inset -3px -3px 0 #2b2f3a,inset 3px 3px 0 #6b7080,0 0 0 3px #0b0c11;cursor:default}
+.punish .go:focus-visible{outline:3px solid #ffd36b;outline-offset:3px}
+/* 紙屑：方塊、逐格落下 */
+.punish .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.punish .confetti i{position:absolute;top:-12px;animation:fall-px linear forwards;animation-timing-function:steps(28)}
+@keyframes fall-px{to{transform:translate(var(--dx),110vh)}}
+@keyframes pop-px{from{transform:scale(.85);opacity:0}}
+@keyframes stamp-px{0%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(2.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
+@keyframes blink-px{50%{color:#fff;background:#4a3d14}}
+@keyframes shake-px{0%{transform:translate(-6px,0)}20%{transform:translate(6px,3px)}40%{transform:translate(-6px,-3px)}60%{transform:translate(3px,0)}80%{transform:translate(-3px,0)}100%{transform:none}}
+@keyframes fadein{from{opacity:0}}
+@keyframes popin{from{transform:scale(.92);opacity:0}}
+
+/* 役期紀錄冊（成就小書，見 ui/book.ts）：軍綠封面、米白紙頁、紅綠公文章 */
+.book{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,9,13,.82);padding:clamp(6px,2.5%,16px);box-sizing:border-box;outline:none;animation:fadein .12s steps(2);overflow:hidden}
+.book .box{width:min(100%,760px);max-width:100%;min-width:0;max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;background:#efe6d2;
+  box-shadow:var(--px-frame);font-family:var(--font-disp);color:#2a2620;animation:pop-px .2s steps(3);overflow:hidden}
+.book .head{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#4a5a2e;
+  color:#f3ead8;font-size:1rem;letter-spacing:.12em;box-shadow:inset 0 -3px 0 #2f3a1c}
+.book .head .x{background:none;border:none;color:#f3ead8;font-size:1.3rem;cursor:pointer;padding:0 4px;line-height:1}
+.book .head .ttl{min-width:0;overflow-wrap:anywhere;font-size:clamp(.8rem,3.4vw,1rem)}
+.book .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px 0;background:#e2d6bc}
+.book .tabs button{font-family:var(--font-disp);font-size:.85rem;border:none;cursor:pointer;padding:6px 12px;
+  background:#cbbd9e;color:#5a5040;box-shadow:inset -2px -2px 0 #a8987a}
+.book .tabs button.on{background:#efe6d2;color:#2a2620;box-shadow:none}
+.book .status{padding:8px 14px 0;font-size:.8rem;color:#7a6e58;min-height:1.2em}
+.book .body{overflow-y:auto;overflow-x:hidden;min-width:0;padding:10px 14px 16px}
+.book .body *{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.book .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px}
+.book .grid.sorted .pg{animation:pop-px .3s steps(3) backwards}
+.book .pg{min-width:0;box-sizing:border-box;position:relative;background:#fbf6ea;padding:12px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(42,38,32,.25);min-height:120px}
+.book .pg .date{font-size:.78rem;color:#8a3a2a;letter-spacing:.06em}
+.book .pg .t{font-size:1rem;color:#2a2620}
+.book .pg img{width:100%;max-width:100%;height:auto;display:block;box-shadow:0 0 0 2px #2a2620}
+.book .pg .txt{font-family:var(--font-body);font-size:.85rem;line-height:1.6;white-space:pre-wrap}
+.book .pg .stamp{align-self:flex-end;font-size:.72rem;color:#c8323f;border:2px solid #c8323f;padding:2px 6px;
+  transform:rotate(-4deg);margin-top:auto}
+.book .pg.locked{background:repeating-linear-gradient(45deg,#ece2cc 0 8px,#e6dbc2 8px 16px)}
+.book .pg.locked .q{font-size:1.3rem;letter-spacing:.3em;color:#9a8c70}
+.book .pg.locked .hint{font-family:var(--font-body);font-size:.85rem;line-height:1.6;color:#4a4236}
+.book .pg.locked .seal{position:absolute;top:8px;right:8px;font-size:.72rem;color:#c8323f;border:2px solid #c8323f;
+  padding:1px 5px;transform:rotate(8deg)}
+.book .pg.locked .wait{font-size:.75rem;color:#9a8c70;margin-top:auto}
+.book .pg.locked button{margin-top:auto;align-self:flex-start;font-family:var(--font-disp);font-size:.85rem;color:#fff;
+  border:none;cursor:pointer;padding:6px 12px;background:var(--stamp);box-shadow:var(--px-ok)}
+.book .pg.last{background:#2a2620;color:#f3ead8;box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(42,38,32,.25)}
+.book .pg.last .t{color:#f3ead8}
+.book .pg.last .place{font-size:clamp(1.1rem,5vw,1.6rem);letter-spacing:.12em;color:#ffd36b}
+.book .pg.last .date{color:#ffd36b}
+.book .pg.last.blank{background:#fbf6ea;color:#9a8c70;box-shadow:0 0 0 2px #9a8c70}
+.book .pg.last.blank .t{color:#9a8c70}
+.book .pg.last .hint{font-family:var(--font-body);font-size:.85rem}
+.book .awards{display:flex;flex-direction:column;gap:6px}
+.book .awards .row{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;
+  background:#fbf6ea;padding:8px 10px;box-shadow:0 0 0 2px #2a2620}
+.book .awards .kind{grid-row:1/3;align-self:center;text-align:center;font-size:.8rem;padding:4px 0;border:2px solid #9a8c70;color:#9a8c70}
+.book .awards .row.green .kind{border-color:#3f7a3a;color:#3f7a3a}
+.book .awards .row.red .kind{border-color:#c8323f;color:#c8323f}
+.book .awards .t{font-size:.92rem}
+.book .awards .d{font-family:var(--font-body);font-size:.8rem;color:#5a5040}
+.book .awards .row.none .t,.book .awards .row.none .d{color:#9a8c70}
+@media (max-width:520px){ .book{padding:6px} .book .grid{grid-template-columns:minmax(0,1fr)} .book .body{padding:8px 8px 12px} .book .awards .row{grid-template-columns:52px minmax(0,1fr)} }
+@media (max-height:420px){ .book .tabs button{padding:3px 8px} .book .head{padding:4px 10px} .book .pg{min-height:0} }
+
+/* 成就通知：右下角滑出一張小公文（像 Steam），同時好幾個往上疊 */
+.toasts{position:absolute;right:8px;bottom:8px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+.award-toast{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;min-width:170px;
+  background:#efe6d2;color:#2a2620;font-family:var(--font-disp);box-shadow:0 0 0 2px #2a2620,4px 4px 0 2px rgba(0,0,0,.35);
+  animation:toast-in .25s steps(4);pointer-events:none}
+.award-toast.out{animation:toast-out .3s steps(4) forwards}
+.award-toast .seal{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:.95rem;
+  color:#3f7a3a;border:2px solid #3f7a3a;transform:rotate(-8deg)}
+.award-toast.red .seal{color:#c8323f;border-color:#c8323f}
+.award-toast.page .seal{color:#8a3a2a;border-color:#8a3a2a}
+.award-toast .txt{display:flex;flex-direction:column;line-height:1.3}
+.award-toast small{font-size:.65rem;color:#7a6e58}
+.award-toast b{font-weight:normal;font-size:.9rem}
+@keyframes toast-in{from{transform:translateX(120%)}}
+@keyframes toast-out{to{transform:translateX(120%);opacity:0}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important}}
+
+/* 手機直放：提示橫放；方向鍵和 A 鍵移到畫面下方，不要蓋住遊戲 */
+@media (orientation:portrait) and (pointer:coarse){
+  .rotate{display:block}
+  #stage{overflow:visible;margin-bottom:162px}
+  .pad{top:calc(100% + 14px);bottom:auto;left:8px}
+  .act{top:calc(100% + 44px);bottom:auto;right:8px}
+  .pad button{width:44px;height:44px}
+  .pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+}
+/* 矮螢幕（手機橫放）：收掉標題與說明，把畫面高度全留給遊戲；工具鈕浮在右上角 */
+@media (max-height:500px){
+  body{padding-block:max(4px,env(safe-area-inset-top,0px)) max(4px,env(safe-area-inset-bottom,0px));gap:0}
+  .frame{width:min(100%,calc((100vh - 8px) * 16 / 9))}
+  @supports (height:100dvh){ .frame{width:min(100%,calc((100dvh - 8px) * 16 / 9))} }
+  .bar .title,.bar .sub{display:none}
+  .bar{position:fixed;top:max(6px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));z-index:30}
+  .bar .tools button{opacity:.75}
+}
